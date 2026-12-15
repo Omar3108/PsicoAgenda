@@ -2,22 +2,24 @@ name: Keep Render Backend Alive
 
 on:
   schedule:
-    # Horario laboral Venezuela (UTC-4): Lunes a Sábado de 8:00 AM a 8:50 PM
-    # 12:00 - 23:50 UTC (8:00 AM - 7:50 PM VET)
-    - cron: "*/10 12-23 * * 1-6"
-    # 00:00 - 00:50 UTC (8:00 PM - 8:50 PM VET del día anterior)
-    - cron: "*/10 0 * * 2-6,0"
+    # Todos los días, de 4:00 PM a 12:00 AM (medianoche) hora de Venezuela (UTC-4)
+    # 20:00 - 23:50 UTC (4:00 PM - 7:50 PM VET)
+    - cron: "*/10 20-23 * * *"
+    # 00:00 - 03:50 UTC (8:00 PM - 11:50 PM VET)
+    - cron: "*/10 0-3 * * *"
+    # 04:00 UTC (12:00 AM VET)
+    - cron: "0 4 * * *"
   workflow_dispatch:
 
 jobs:
   ping-health:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
       - name: Ping backend /api/health
         env:
           HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL || 'https://psicoagenda-backend-aam5.onrender.com/api/health' }}
         run: |
           echo "Haciendo ping a $HEALTH_URL ..."
-          curl -fsS --retry 2 --retry-delay 5 --max-time 30 "$HEALTH_URL"
+          curl -fsS --retry 3 --retry-delay 10 --max-time 60 "$HEALTH_URL"
           echo ""
