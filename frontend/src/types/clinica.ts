@@ -83,6 +83,7 @@ export interface TasaBcv {
   tasaUsdVes: number
   tasaEurVes: number | null
   tasaEurUsd: number | null
+  tasaBinanceVes: number | null
   fuente: string
   updatedAt: string
 }
@@ -91,6 +92,7 @@ export interface TasaBcvManualRequest {
   fecha?: string
   tasaUsdVes: number
   tasaEurVes?: number | null
+  tasaBinanceVes?: number | null
 }
 
 export interface Pago {

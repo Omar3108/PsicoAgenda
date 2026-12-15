@@ -159,6 +159,9 @@ public class ReporteService {
         List<ResumenReporteResponse.CobroMetodoRow> cobrosPorMetodo = new ArrayList<>();
         for (MetodoPago m : MetodoPago.values()) {
             long count = countPorMetodo.get(m);
+            if (m == MetodoPago.TARJETA && count == 0) {
+                continue;
+            }
             BigDecimal total = montoPorMetodo.get(m).setScale(2, RoundingMode.HALF_UP);
             BigDecimal pct = totalCobradoPeriodo.compareTo(BigDecimal.ZERO) > 0
                     ? total.multiply(BigDecimal.valueOf(100))

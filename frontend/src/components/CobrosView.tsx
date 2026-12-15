@@ -13,8 +13,18 @@ import type {
 import { DatePicker } from './DatePicker'
 import { NumberInput } from './NumberInput'
 
-const METODOS: MetodoPago[] = ['PAGO_MOVIL', 'ZELLE', 'TRANSFERENCIA', 'TARJETA', 'EFECTIVO']
-const MONEDAS: Moneda[] = ['USD', 'VES', 'EUR']
+const METODOS: MetodoPago[] = ['PAGO_MOVIL', 'ZELLE', 'TRANSFERENCIA', 'EFECTIVO']
+const MONEDAS: Moneda[] = ['USD', 'VES']
+
+const MONEDAS_POR_METODO: Record<MetodoPago, Moneda[]> = {
+  PAGO_MOVIL: ['VES'],
+  ZELLE: ['USD'],
+  EFECTIVO: ['USD'],
+  TRANSFERENCIA: ['VES', 'USD'],
+  TARJETA: ['VES'],
+}
+
+type TipoTasaVes = 'BCV_USD' | 'BCV_EUR' | 'BINANCE'
 
 export function CobrosView() {
   const [todayStr] = useState<string>(() => toLocalDateKey(new Date()))
@@ -26,11 +36,12 @@ export function CobrosView() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
-  // Tasa BCV manual editor
+  // Tasa BCV / Binance manual editor
   const [refreshingBcv, setRefreshingBcv] = useState(false)
   const [showManualTasa, setShowManualTasa] = useState(false)
   const [manualUsdVes, setManualUsdVes] = useState('')
   const [manualEurVes, setManualEurVes] = useState('')
+  const [manualBinanceVes, setManualBinanceVes] = useState('')
   const [savingTasa, setSavingTasa] = useState(false)
 
   // Payment form state
@@ -39,7 +50,8 @@ export function CobrosView() {
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('PAGO_MOVIL')
   const [moneda, setMoneda] = useState<Moneda>('VES')
   const [montoOriginal, setMontoOriginal] = useState('')
-  const [tasaCustom, setTasaCustom] = useState('')
+  const [tipoTasaVes, setTipoTasaVes] = useState<TipoTasaVes>('BCV_USD')
+  const [tasaPersonalizadaVes, setTasaPersonalizadaVes] = useState('')
   const [referencia, setReferencia] = useState('')
   const [notas, setNotas] = useState('')
   const [savingPago, setSavingPago] = useState(false)
@@ -74,14 +86,9 @@ export function CobrosView() {
           if (tasaData.tasaEurVes) {
             setManualEurVes((prev) => prev || String(tasaData.tasaEurVes))
           }
-          setTasaCustom((prev) => {
-            if (prev) return prev
-            return moneda === 'VES'
-              ? String(tasaData.tasaUsdVes)
-              : moneda === 'EUR' && tasaData.tasaEurUsd
-                ? String(tasaData.tasaEurUsd)
-                : ''
-          })
+          if (tasaData.tasaBinanceVes) {
+            setManualBinanceVes((prev) => prev || String(tasaData.tasaBinanceVes))
+          }
         }
       })
       .catch((err: unknown) => {
@@ -98,42 +105,52 @@ export function CobrosView() {
     return () => {
       cancelled = true
     }
-  }, [filtroPacienteId, filtroMetodo, reloadKey, moneda])
+  }, [filtroPacienteId, filtroMetodo, reloadKey])
 
   const pacienteSeleccionado = useMemo(
     () => pacientes.find((p) => String(p.id) === pacienteId) ?? null,
     [pacientes, pacienteId],
   )
 
+  const monedasPermitidas = MONEDAS_POR_METODO[metodoPago]
+
   function handleSelectMetodo(m: MetodoPago) {
     setMetodoPago(m)
-    if (m === 'PAGO_MOVIL') {
-      handleSelectMoneda('VES')
-    } else if (m === 'ZELLE') {
-      handleSelectMoneda('USD')
+    const permitidas = MONEDAS_POR_METODO[m]
+    if (!permitidas.includes(moneda)) {
+      setMoneda(permitidas[0])
     }
   }
 
   function handleSelectMoneda(nuevaMoneda: Moneda) {
+    if (!monedasPermitidas.includes(nuevaMoneda)) return
     setMoneda(nuevaMoneda)
-    if (nuevaMoneda === 'VES') {
-      setTasaCustom(tasaActual ? String(tasaActual.tasaUsdVes) : '')
-    } else if (nuevaMoneda === 'EUR') {
-      setTasaCustom(tasaActual?.tasaEurUsd ? String(tasaActual.tasaEurUsd) : '')
-    } else {
-      setTasaCustom('')
-    }
   }
+
+  const binanceDisponible =
+    tasaActual?.tasaBinanceVes != null && tasaActual.tasaBinanceVes > 0
+
+  const tasaVesActiva = useMemo<number | null>(() => {
+    if (tipoTasaVes === 'BCV_USD') {
+      return tasaActual?.tasaUsdVes ?? null
+    }
+    if (tipoTasaVes === 'BCV_EUR') {
+      return tasaActual?.tasaEurVes ?? null
+    }
+    if (binanceDisponible && tasaActual?.tasaBinanceVes) {
+      return tasaActual.tasaBinanceVes
+    }
+    const custom = Number(tasaPersonalizadaVes)
+    return Number.isFinite(custom) && custom > 0 ? custom : null
+  }, [tipoTasaVes, tasaActual, binanceDisponible, tasaPersonalizadaVes])
 
   const montoUsdCalculado = useMemo(() => {
     const monto = Number(montoOriginal)
     if (!Number.isFinite(monto) || monto <= 0) return null
     if (moneda === 'USD') return monto
-    const tasa = Number(tasaCustom)
-    if (!Number.isFinite(tasa) || tasa <= 0) return null
-    if (moneda === 'VES') return monto / tasa
-    return monto * tasa
-  }, [montoOriginal, moneda, tasaCustom])
+    if (tasaVesActiva === null || tasaVesActiva <= 0) return null
+    return monto / tasaVesActiva
+  }, [montoOriginal, moneda, tasaVesActiva])
 
   function autocompletarSaldoPendiente() {
     if (!pacienteSeleccionado || pacienteSeleccionado.saldoPendienteUsd <= 0) return
@@ -142,13 +159,8 @@ export function CobrosView() {
       setMontoOriginal(deudaUsd.toFixed(2))
       return
     }
-    const tasa = Number(tasaCustom)
-    if (!Number.isFinite(tasa) || tasa <= 0) return
-    if (moneda === 'VES') {
-      setMontoOriginal((deudaUsd * tasa).toFixed(2))
-    } else {
-      setMontoOriginal((deudaUsd / tasa).toFixed(2))
-    }
+    if (tasaVesActiva === null || tasaVesActiva <= 0) return
+    setMontoOriginal((deudaUsd * tasaVesActiva).toFixed(2))
   }
 
   async function refrescarBcv() {
@@ -159,14 +171,16 @@ export function CobrosView() {
       setTasaActual(updated)
       setManualUsdVes(String(updated.tasaUsdVes))
       if (updated.tasaEurVes) setManualEurVes(String(updated.tasaEurVes))
-      if (moneda === 'VES') setTasaCustom(String(updated.tasaUsdVes))
-      if (moneda === 'EUR' && updated.tasaEurUsd) setTasaCustom(String(updated.tasaEurUsd))
-      setSuccessMsg(`Tasa BCV actualizada: Bs. ${updated.tasaUsdVes.toFixed(4)} / USD`)
+      if (updated.tasaBinanceVes) setManualBinanceVes(String(updated.tasaBinanceVes))
+      const binanceTxt = updated.tasaBinanceVes
+        ? ` · Binance: Bs. ${updated.tasaBinanceVes.toFixed(2)}`
+        : ''
+      setSuccessMsg(`Tasas actualizadas: BCV USD Bs. ${updated.tasaUsdVes.toFixed(4)}${binanceTxt}`)
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
-          : 'No se pudo consultar la API del BCV. Puedes ingresar la tasa manualmente.',
+          : 'No se pudo consultar la API de tasas. Puedes ingresarlas manualmente.',
       )
     } finally {
       setRefreshingBcv(false)
@@ -177,12 +191,17 @@ export function CobrosView() {
     e.preventDefault()
     const usdVes = Number(manualUsdVes)
     const eurVes = manualEurVes.trim() ? Number(manualEurVes) : null
+    const binanceVes = manualBinanceVes.trim() ? Number(manualBinanceVes) : null
     if (!Number.isFinite(usdVes) || usdVes <= 0) {
       setError('Ingresa una tasa USD/VES válida mayor a 0.')
       return
     }
     if (eurVes !== null && (!Number.isFinite(eurVes) || eurVes <= 0)) {
       setError('La tasa EUR/VES debe ser mayor a 0.')
+      return
+    }
+    if (binanceVes !== null && (!Number.isFinite(binanceVes) || binanceVes <= 0)) {
+      setError('La tasa Binance (USDT/VES) debe ser mayor a 0.')
       return
     }
 
@@ -193,16 +212,15 @@ export function CobrosView() {
         fecha: todayStr,
         tasaUsdVes: usdVes,
         tasaEurVes: eurVes,
+        tasaBinanceVes: binanceVes,
       }
       const saved = await apiFetch<TasaBcv>('/tasas-bcv/manual', {
         method: 'PUT',
         body: JSON.stringify(payload),
       })
       setTasaActual(saved)
-      if (moneda === 'VES') setTasaCustom(String(saved.tasaUsdVes))
-      if (moneda === 'EUR' && saved.tasaEurUsd) setTasaCustom(String(saved.tasaEurUsd))
       setShowManualTasa(false)
-      setSuccessMsg('Tasa BCV guardada manualmente.')
+      setSuccessMsg('Tasas guardadas manualmente.')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo guardar la tasa manual')
     } finally {
@@ -224,17 +242,16 @@ export function CobrosView() {
     }
 
     let tasaParaEnviar: number | null = null
-    if (moneda !== 'USD') {
-      const tasaNum = Number(tasaCustom)
-      if (!Number.isFinite(tasaNum) || tasaNum <= 0) {
+    if (moneda === 'VES') {
+      if (tasaVesActiva === null || tasaVesActiva <= 0) {
         setError(
-          moneda === 'VES'
-            ? 'Indica la tasa BCV (Bs/USD) para registrar el pago en bolívares.'
-            : 'Indica la tasa de conversión (USD/EUR) para registrar el pago en euros.',
+          tipoTasaVes === 'BINANCE' && !binanceDisponible
+            ? 'Ingresa una tasa personalizada válida mayor a 0.'
+            : 'Selecciona una tasa de cambio disponible para registrar el pago en bolívares.',
         )
         return
       }
-      tasaParaEnviar = tasaNum
+      tasaParaEnviar = tasaVesActiva
     }
 
     setSavingPago(true)
@@ -294,13 +311,13 @@ export function CobrosView() {
         </p>
       </div>
 
-      {/* Tarjeta Tasa BCV */}
+      {/* Tarjeta Tasas del día */}
       <section className="ui-card rounded-2xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                Tasa BCV del día
+                Tasas del día
               </span>
               {tasaActual && (
                 <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-text)]">
@@ -312,18 +329,24 @@ export function CobrosView() {
               <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <p className="text-lg font-bold text-[var(--text-main)]">
                   Bs. {tasaActual.tasaUsdVes.toFixed(4)}{' '}
-                  <span className="text-xs font-normal text-[var(--text-muted)]">/ USD</span>
+                  <span className="text-xs font-normal text-[var(--text-muted)]">/ BCV USD</span>
                 </p>
                 {tasaActual.tasaEurVes && (
                   <p className="text-xs text-[var(--text-secondary)]">
-                    EUR: Bs. {tasaActual.tasaEurVes.toFixed(4)}
+                    BCV EUR: Bs. {tasaActual.tasaEurVes.toFixed(4)}
                     {tasaActual.tasaEurUsd ? ` (${tasaActual.tasaEurUsd.toFixed(4)} USD/EUR)` : ''}
+                  </p>
+                )}
+                {tasaActual.tasaBinanceVes && (
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Binance: Bs. {tasaActual.tasaBinanceVes.toFixed(2)}{' '}
+                    <span className="text-[var(--text-muted)]">/ USDT</span>
                   </p>
                 )}
               </div>
             ) : (
               <p className="mt-1 text-xs text-[var(--amber-text)]">
-                Sin tasa guardada aún. Pulsa &quot;Actualizar BCV&quot; o ingrésala manualmente.
+                Sin tasas guardadas aún. Pulsa &quot;Actualizar tasas&quot; o ingrésalas manualmente.
               </p>
             )}
           </div>
@@ -335,7 +358,7 @@ export function CobrosView() {
               onClick={() => void refrescarBcv()}
               className="ui-btn-soft rounded-xl px-3 py-2 text-xs font-medium active:scale-95 disabled:opacity-60"
             >
-              {refreshingBcv ? 'Consultando...' : 'Actualizar BCV'}
+              {refreshingBcv ? 'Consultando...' : 'Actualizar tasas'}
             </button>
             <button
               type="button"
@@ -350,11 +373,11 @@ export function CobrosView() {
         {showManualTasa && (
           <form
             onSubmit={guardarTasaManual}
-            className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
+            className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
           >
             <div>
               <label htmlFor="bcv-usd" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Tasa USD / VES (Bs)
+                BCV USD / VES (Bs)
               </label>
               <NumberInput
                 id="bcv-usd"
@@ -369,7 +392,7 @@ export function CobrosView() {
             </div>
             <div>
               <label htmlFor="bcv-eur" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Tasa EUR / VES (opcional)
+                BCV EUR / VES (opcional)
               </label>
               <NumberInput
                 id="bcv-eur"
@@ -381,12 +404,26 @@ export function CobrosView() {
                 placeholder="65.2000"
               />
             </div>
+            <div>
+              <label htmlFor="binance-usdt" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                Binance USDT / VES (opcional)
+              </label>
+              <NumberInput
+                id="binance-usdt"
+                value={manualBinanceVes}
+                onChange={setManualBinanceVes}
+                step={1}
+                min={0.0001}
+                decimals={2}
+                placeholder="1062.50"
+              />
+            </div>
             <button
               type="submit"
               disabled={savingTasa}
               className="ui-btn-primary rounded-xl px-4 py-2.5 text-xs font-semibold active:scale-[0.98] disabled:opacity-60"
             >
-              {savingTasa ? 'Guardando...' : 'Guardar tasa manual'}
+              {savingTasa ? 'Guardando...' : 'Guardar tasas'}
             </button>
           </form>
         )}
@@ -495,25 +532,29 @@ export function CobrosView() {
             </div>
           </div>
 
-          {/* Moneda, Monto y Tasa */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Moneda y Monto */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <p className="text-xs font-medium text-[var(--text-secondary)] mb-1.5">Moneda</p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {MONEDAS.map((mon) => (
-                  <button
-                    key={mon}
-                    type="button"
-                    onClick={() => handleSelectMoneda(mon)}
-                    className={`rounded-xl border py-2.5 text-xs font-semibold transition active:scale-95 ${
-                      moneda === mon
-                        ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {mon}
-                  </button>
-                ))}
+              <div className="grid grid-cols-2 gap-1.5">
+                {MONEDAS.map((mon) => {
+                  const permitida = monedasPermitidas.includes(mon)
+                  return (
+                    <button
+                      key={mon}
+                      type="button"
+                      disabled={!permitida}
+                      onClick={() => handleSelectMoneda(mon)}
+                      className={`rounded-xl border py-2.5 text-xs font-semibold transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed ${
+                        moneda === mon
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {mon}
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -532,25 +573,91 @@ export function CobrosView() {
                 required
               />
             </div>
-
-            {moneda !== 'USD' && (
-              <div>
-                <label htmlFor="pago-tasa" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-                  {moneda === 'VES' ? 'Tasa BCV (Bs / USD)' : 'Tasa (USD / EUR)'}
-                </label>
-                <NumberInput
-                  id="pago-tasa"
-                  value={tasaCustom}
-                  onChange={setTasaCustom}
-                  step={moneda === 'VES' ? 0.1 : 0.01}
-                  min={0.0001}
-                  decimals={4}
-                  placeholder={moneda === 'VES' ? '60.5000' : '1.0850'}
-                  required
-                />
-              </div>
-            )}
           </div>
+
+          {/* Selector de tasa cambiaria para VES */}
+          {moneda === 'VES' && (
+            <div className="space-y-2.5">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">
+                Tasa cambiaria para bolívares (VES)
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  disabled={!tasaActual?.tasaUsdVes}
+                  onClick={() => setTipoTasaVes('BCV_USD')}
+                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+                    tipoTasaVes === 'BCV_USD'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-xs'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                  }`}
+                >
+                  <span className="text-xs font-semibold leading-tight">BCV USD</span>
+                  <span className="mt-0.5 text-[11px] font-mono opacity-85">
+                    {tasaActual?.tasaUsdVes ? `Bs. ${tasaActual.tasaUsdVes.toFixed(2)}` : 'Sin tasa'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!tasaActual?.tasaEurVes}
+                  onClick={() => setTipoTasaVes('BCV_EUR')}
+                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+                    tipoTasaVes === 'BCV_EUR'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-xs'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                  }`}
+                >
+                  <span className="text-xs font-semibold leading-tight">BCV EUR</span>
+                  <span className="mt-0.5 text-[11px] font-mono opacity-85">
+                    {tasaActual?.tasaEurVes ? `Bs. ${tasaActual.tasaEurVes.toFixed(2)}` : 'No disp.'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTipoTasaVes('BINANCE')}
+                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition active:scale-95 ${
+                    tipoTasaVes === 'BINANCE'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-xs'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                  }`}
+                >
+                  <span className="text-xs font-semibold leading-tight">
+                    {binanceDisponible ? 'Tasa Binance' : 'Personalizada'}
+                  </span>
+                  <span className="mt-0.5 text-[11px] font-mono opacity-85">
+                    {binanceDisponible && tasaActual?.tasaBinanceVes
+                      ? `Bs. ${tasaActual.tasaBinanceVes.toFixed(2)}`
+                      : tasaPersonalizadaVes && Number(tasaPersonalizadaVes) > 0
+                        ? `Bs. ${Number(tasaPersonalizadaVes).toFixed(2)}`
+                        : 'Ingresar'}
+                  </span>
+                </button>
+              </div>
+
+              {!binanceDisponible && tipoTasaVes === 'BINANCE' && (
+                <div>
+                  <label
+                    htmlFor="pago-tasa-personalizada"
+                    className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5"
+                  >
+                    Tasa personalizada (Bs / USD)
+                  </label>
+                  <NumberInput
+                    id="pago-tasa-personalizada"
+                    value={tasaPersonalizadaVes}
+                    onChange={setTasaPersonalizadaVes}
+                    step={1}
+                    min={0.0001}
+                    decimals={4}
+                    placeholder="Ej. 1060.00"
+                    required
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Conversión en vivo */}
           {montoUsdCalculado !== null && (
