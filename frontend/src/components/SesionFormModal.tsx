@@ -91,23 +91,34 @@ export function SesionFormModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
-      <div className="ui-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90dvh] flex flex-col">
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
-          <h2 className="text-base font-bold text-[var(--text-main)]">
+    <div
+      className="modal-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[3px] p-2.5 sm:p-6"
+      onClick={onClose}
+    >
+      <div
+        className="modal-panel-enter modal-frame w-full sm:max-w-lg rounded-2xl sm:rounded-[20px] max-h-[88dvh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+          <h2 className="text-base font-bold tracking-[-0.01em] text-[var(--text-main)]">
             {editingSesion ? 'Editar cita' : 'Nueva cita'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-main)] active:scale-95 transition"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-main)] active:scale-95 transition"
             aria-label="Cerrar"
           >
-            ✕
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="sheet-scroll p-5 space-y-4 safe-pb">
+        <form
+          onSubmit={handleSubmit}
+          className="sheet-scroll px-6 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-4"
+        >
           <div>
             <label htmlFor="sesion-paciente" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
               Paciente
