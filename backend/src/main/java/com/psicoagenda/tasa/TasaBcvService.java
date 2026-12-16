@@ -24,6 +24,10 @@ public class TasaBcvService {
     @RestClient
     DolarApiClient dolarApiClient;
 
+    @Inject
+    @RestClient
+    CriptoYaClient criptoYaClient;
+
     @ConfigProperty(name = "app.bcv.scheduler-enabled", defaultValue = "true")
     boolean schedulerEnabled;
 
@@ -49,7 +53,15 @@ public class TasaBcvService {
         Optional<TasaBcv> existenteHoy = TasaBcv.findByFecha(hoy);
 
         if (existenteHoy.isPresent() && !forceRefresh) {
-            return existenteHoy.map(TasaBcvResponse::from);
+            TasaBcv hoyEntity = existenteHoy.get();
+            if (hoyEntity.tasaBinanceVes == null && !"MANUAL".equals(hoyEntity.fuente)) {
+                BigDecimal binance = consultarTasaBinance();
+                if (binance != null) {
+                    hoyEntity.tasaBinanceVes = binance;
+                    hoyEntity.persist();
+                }
+            }
+            return Optional.of(TasaBcvResponse.from(hoyEntity));
         }
 
         Optional<TasaBcv> sincronizada = consultarYGuardarDesdeApi(hoy, existenteHoy.orElse(null));
@@ -77,6 +89,9 @@ public class TasaBcvService {
         entity.tasaEurVes = request.tasaEurVes() != null
                 ? request.tasaEurVes().setScale(4, RoundingMode.HALF_UP)
                 : entity.tasaEurVes;
+        entity.tasaBinanceVes = request.tasaBinanceVes() != null
+                ? request.tasaBinanceVes().setScale(4, RoundingMode.HALF_UP)
+                : entity.tasaBinanceVes;
         entity.fuente = "MANUAL";
         entity.persist();
 
@@ -116,20 +131,55 @@ public class TasaBcvService {
                 LOG.debugf("Endpoint EUR oficial no disponible en DolarAPI: %s", e.getMessage());
             }
 
+            BigDecimal binanceVes = consultarTasaBinance();
+
             TasaBcv entity = existente != null ? existente : new TasaBcv();
             entity.fecha = fecha;
             entity.tasaUsdVes = usdResp.promedio().setScale(4, RoundingMode.HALF_UP);
             if (eurVes != null) {
                 entity.tasaEurVes = eurVes;
             }
+            if (binanceVes != null) {
+                entity.tasaBinanceVes = binanceVes;
+            }
             entity.fuente = "ve.dolarapi.com";
             entity.persist();
 
-            LOG.infof("Tasa BCV actualizada (%s): USD/VES=%s, EUR/VES=%s", fecha, entity.tasaUsdVes, entity.tasaEurVes);
+            LOG.infof("Tasas actualizadas (%s): USD/VES=%s, EUR/VES=%s, Binance USDT/VES=%s",
+                    fecha, entity.tasaUsdVes, entity.tasaEurVes, entity.tasaBinanceVes);
             return Optional.of(entity);
         } catch (Exception e) {
             LOG.warnf("Fallo al consultar ve.dolarapi.com: %s", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    private BigDecimal consultarTasaBinance() {
+        try {
+            CriptoYaResponse resp = criptoYaClient.obtenerBinanceP2pUsdtVes();
+            if (resp != null) {
+                BigDecimal venta = resp.bid() != null && resp.bid().compareTo(BigDecimal.ZERO) > 0
+                        ? resp.bid()
+                        : (resp.totalBid() != null && resp.totalBid().compareTo(BigDecimal.ZERO) > 0
+                                ? resp.totalBid()
+                                : resp.ask());
+                if (venta != null && venta.compareTo(BigDecimal.ZERO) > 0) {
+                    return venta.setScale(4, RoundingMode.HALF_UP);
+                }
+            }
+        } catch (Exception e) {
+            LOG.debugf("CriptoYa Binance P2P no disponible: %s", e.getMessage());
+        }
+
+        try {
+            DolarApiResponse paralelo = dolarApiClient.obtenerDolarParalelo();
+            if (paralelo != null && paralelo.promedio() != null && paralelo.promedio().compareTo(BigDecimal.ZERO) > 0) {
+                return paralelo.promedio().setScale(4, RoundingMode.HALF_UP);
+            }
+        } catch (Exception e) {
+            LOG.debugf("Endpoint paralelo no disponible en DolarAPI: %s", e.getMessage());
+        }
+
+        return null;
     }
 }

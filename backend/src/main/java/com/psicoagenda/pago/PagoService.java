@@ -65,6 +65,8 @@ public class PagoService {
             throw new NotFoundException("Paciente no encontrado");
         }
 
+        validarMetodoYMoneda(request.metodoPago(), request.moneda());
+
         LocalDate fechaPago = request.fechaPago() != null
                 ? request.fechaPago()
                 : tasaBcvService.hoyVenezuela();
@@ -132,6 +134,22 @@ public class PagoService {
             throw new NotFoundException("Pago no encontrado");
         }
         pago.delete();
+    }
+
+    private static void validarMetodoYMoneda(MetodoPago metodo, Moneda moneda) {
+        if (metodo == MetodoPago.TARJETA || metodo == MetodoPago.TRANSFERENCIA || metodo == MetodoPago.EFECTIVO) {
+            throw new BadRequestException("Este método de pago no está habilitado");
+        }
+        if (moneda == Moneda.EUR) {
+            throw new BadRequestException("No se reciben pagos en EUR. Registra el pago en USD o VES");
+        }
+        if (metodo == MetodoPago.PAGO_MOVIL && moneda != Moneda.VES) {
+            throw new BadRequestException("Pago Móvil solo admite pagos en VES");
+        }
+        if ((metodo == MetodoPago.ZELLE || metodo == MetodoPago.PAYPAL || metodo == MetodoPago.BINANCE)
+                && moneda != Moneda.USD) {
+            throw new BadRequestException("Este método de pago solo admite pagos en USD");
+        }
     }
 
     private static String normalizeBlank(String value) {

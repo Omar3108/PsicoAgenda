@@ -103,7 +103,7 @@ class ReporteResourceTest {
                 .body("kpis.totalSesionesPeriodo", is(2))
                 .body("kpis.totalPagosPeriodo", is(1))
                 .body("distribucionSesiones.size()", is(4))
-                .body("cobrosPorMetodo.size()", is(5))
+                .body("cobrosPorMetodo.size()", is(4))
                 .body("cuentasPorPaciente.size()", greaterThanOrEqualTo(1));
     }
 }

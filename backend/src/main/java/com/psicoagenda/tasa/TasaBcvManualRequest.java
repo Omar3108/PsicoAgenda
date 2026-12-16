@@ -13,6 +13,9 @@ public record TasaBcvManualRequest(
         BigDecimal tasaUsdVes,
 
         @DecimalMin(value = "0.0001", message = "La tasa EUR/VES debe ser mayor a 0")
-        BigDecimal tasaEurVes
+        BigDecimal tasaEurVes,
+
+        @DecimalMin(value = "0.0001", message = "La tasa Binance (USDT/VES) debe ser mayor a 0")
+        BigDecimal tasaBinanceVes
 ) {
 }

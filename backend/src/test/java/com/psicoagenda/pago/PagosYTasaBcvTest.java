@@ -35,21 +35,23 @@ class PagosYTasaBcvTest {
         String token = loginAndGetToken();
         String hoy = LocalDate.now(ZoneId.of("America/Caracas")).toString();
 
-        // 1. Guardar tasa BCV manual para hoy (USD/VES = 60.0000, EUR/VES = 66.0000 -> EUR/USD = 1.1000)
+        // 1. Guardar tasa BCV + Binance manual para hoy (USD/VES = 60.0000, EUR/VES = 66.0000 -> EUR/USD = 1.1000, Binance = 80.0000)
         given()
                 .header("Authorization", "Bearer " + token)
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "fecha", hoy,
                         "tasaUsdVes", new BigDecimal("60.0000"),
-                        "tasaEurVes", new BigDecimal("66.0000")
+                        "tasaEurVes", new BigDecimal("66.0000"),
+                        "tasaBinanceVes", new BigDecimal("80.0000")
                 ))
                 .when().put("/api/tasas-bcv/manual")
                 .then()
                 .statusCode(200)
                 .body("fuente", is("MANUAL"))
                 .body("tasaUsdVes", comparesEqualTo(60.0000f))
-                .body("tasaEurUsd", comparesEqualTo(1.1000f));
+                .body("tasaEurUsd", comparesEqualTo(1.1000f))
+                .body("tasaBinanceVes", comparesEqualTo(80.0000f));
 
         // 2. Consultar tasa actual (debe devolver la guardada hoy en caché)
         given()
@@ -57,7 +59,8 @@ class PagosYTasaBcvTest {
                 .when().get("/api/tasas-bcv/actual")
                 .then()
                 .statusCode(200)
-                .body("tasaUsdVes", comparesEqualTo(60.0000f));
+                .body("tasaUsdVes", comparesEqualTo(60.0000f))
+                .body("tasaBinanceVes", comparesEqualTo(80.0000f));
 
         // 3. Crear paciente con tarifa $40.00 y sesión REALIZADA -> deuda $40.00
         Integer pacienteId = given()
@@ -145,37 +148,104 @@ class PagosYTasaBcvTest {
                 .body("paciente.estadoCuenta", is("AL_DIA"))
                 .body("pagos.size()", is(2));
 
-        // 6. Registrar pago en EUR (10 EUR a tasa 1.1000 = $11.00 USD)
-        Integer pagoEurId = given()
+        // 6. Validar reglas de método/moneda (EUR no permitido, PayPal/Binance/Zelle solo USD, Pago Móvil solo VES, Transferencia/Efectivo/Tarjeta deshabilitados)
+        given()
                 .header("Authorization", "Bearer " + token)
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "pacienteId", pacienteId,
                         "fechaPago", hoy,
-                        "metodoPago", "EFECTIVO",
-                        "moneda", "EUR",
-                        "montoOriginal", new BigDecimal("10.00")
+                        "metodoPago", "TRANSFERENCIA",
+                        "moneda", "VES",
+                        "montoOriginal", new BigDecimal("600.00")
+                ))
+                .when().post("/api/pagos")
+                .then()
+                .statusCode(400);
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaPago", hoy,
+                        "metodoPago", "PAYPAL",
+                        "moneda", "VES",
+                        "montoOriginal", new BigDecimal("600.00")
+                ))
+                .when().post("/api/pagos")
+                .then()
+                .statusCode(400);
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaPago", hoy,
+                        "metodoPago", "BINANCE",
+                        "moneda", "VES",
+                        "montoOriginal", new BigDecimal("600.00")
+                ))
+                .when().post("/api/pagos")
+                .then()
+                .statusCode(400);
+
+        // 7. Registrar pago en VES por Pago Móvil usando tasa Binance (800 Bs / 80.0000 = $10.00 USD) y pago USD por PayPal
+        Integer pagoBinanceTasaId = given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaPago", hoy,
+                        "metodoPago", "PAGO_MOVIL",
+                        "moneda", "VES",
+                        "montoOriginal", new BigDecimal("800.00"),
+                        "tasaBcv", new BigDecimal("80.0000")
                 ))
                 .when().post("/api/pagos")
                 .then()
                 .statusCode(201)
-                .body("tasaBcv", comparesEqualTo(1.1000f))
-                .body("montoUsd", comparesEqualTo(11.00f))
+                .body("tasaBcv", comparesEqualTo(80.0000f))
+                .body("montoUsd", comparesEqualTo(10.00f))
                 .extract()
                 .path("id");
 
-        // 7. Listar pagos y eliminar pago en EUR y VES
+        Integer pagoPaypalId = given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaPago", hoy,
+                        "metodoPago", "PAYPAL",
+                        "moneda", "USD",
+                        "montoOriginal", new BigDecimal("5.00")
+                ))
+                .when().post("/api/pagos")
+                .then()
+                .statusCode(201)
+                .body("montoUsd", comparesEqualTo(5.00f))
+                .extract()
+                .path("id");
+
+        // 8. Listar pagos y eliminar pagos de prueba
         given()
                 .header("Authorization", "Bearer " + token)
                 .queryParam("pacienteId", pacienteId)
                 .when().get("/api/pagos")
                 .then()
                 .statusCode(200)
-                .body("size()", greaterThanOrEqualTo(3));
+                .body("size()", greaterThanOrEqualTo(4));
 
         given()
                 .header("Authorization", "Bearer " + token)
-                .when().delete("/api/pagos/" + pagoEurId)
+                .when().delete("/api/pagos/" + pagoPaypalId)
+                .then()
+                .statusCode(204);
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .when().delete("/api/pagos/" + pagoBinanceTasaId)
                 .then()
                 .statusCode(204);
 

@@ -82,6 +82,8 @@ export const ESTADO_SESION_LABEL: Record<EstadoSesion, string> = {
 export const METODO_PAGO_LABEL: Record<MetodoPago, string> = {
   ZELLE: 'Zelle',
   PAGO_MOVIL: 'Pago Móvil',
+  PAYPAL: 'PayPal',
+  BINANCE: 'Binance',
   TRANSFERENCIA: 'Transferencia',
   TARJETA: 'Tarjeta',
   EFECTIVO: 'Efectivo',

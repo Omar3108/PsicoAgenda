@@ -31,6 +31,9 @@ public class TasaBcv extends PanacheEntityBase {
     @Column(name = "tasa_eur_ves", precision = 12, scale = 4)
     public BigDecimal tasaEurVes;
 
+    @Column(name = "tasa_binance_ves", precision = 12, scale = 4)
+    public BigDecimal tasaBinanceVes;
+
     @Column(nullable = false, length = 80)
     public String fuente = "ve.dolarapi.com";
 

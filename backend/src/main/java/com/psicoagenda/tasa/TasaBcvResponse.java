@@ -11,6 +11,7 @@ public record TasaBcvResponse(
         BigDecimal tasaUsdVes,
         BigDecimal tasaEurVes,
         BigDecimal tasaEurUsd,
+        BigDecimal tasaBinanceVes,
         String fuente,
         OffsetDateTime updatedAt
 ) {
@@ -27,6 +28,7 @@ public record TasaBcvResponse(
                 entity.tasaUsdVes.setScale(4, RoundingMode.HALF_UP),
                 entity.tasaEurVes != null ? entity.tasaEurVes.setScale(4, RoundingMode.HALF_UP) : null,
                 eurUsd,
+                entity.tasaBinanceVes != null ? entity.tasaBinanceVes.setScale(4, RoundingMode.HALF_UP) : null,
                 entity.fuente,
                 entity.updatedAt
         );

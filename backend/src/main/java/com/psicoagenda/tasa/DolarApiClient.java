@@ -17,4 +17,8 @@ public interface DolarApiClient {
     @GET
     @Path("/v1/euros/oficial")
     DolarApiResponse obtenerEuroOficial();
+
+    @GET
+    @Path("/v1/dolares/paralelo")
+    DolarApiResponse obtenerDolarParalelo();
 }
