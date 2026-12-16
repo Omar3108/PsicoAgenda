@@ -41,13 +41,26 @@ function addDays(date: Date, days: number): Date {
 function sesionPillClass(estado: EstadoSesion): string {
   switch (estado) {
     case 'REALIZADA':
-      return 'bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--accent)]/25'
+      return 'bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--accent-border)]'
     case 'INASISTENCIA':
       return 'bg-[var(--rose-soft)] text-[var(--rose-text)] border-[var(--rose-border)]'
     case 'CANCELADA_A_TIEMPO':
       return 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-strong)]'
     case 'PROGRAMADA':
       return 'bg-[var(--sky-soft)] text-[var(--sky-text)] border-[var(--sky-border)]'
+  }
+}
+
+function sesionDotClass(estado: EstadoSesion): string {
+  switch (estado) {
+    case 'REALIZADA':
+      return 'bg-[var(--accent)]'
+    case 'INASISTENCIA':
+      return 'bg-[var(--rose-text)]'
+    case 'CANCELADA_A_TIEMPO':
+      return 'bg-[var(--text-muted)]'
+    case 'PROGRAMADA':
+      return 'bg-[var(--sky-text)]'
   }
 }
 
@@ -204,12 +217,12 @@ export function AgendaView() {
   }, [vista, fechaSeleccionada, diasSemana])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Encabezado */}
-      <div className="flex items-center justify-between gap-3 select-none">
+      <div className="flex items-start sm:items-center justify-between gap-3 select-none">
         <div>
-          <h1 className="text-xl font-bold text-[var(--text-main)]">Agenda</h1>
-          <p className="text-xs text-[var(--text-muted)] capitalize">{tituloPeriodo}</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-main)]">Agenda</h1>
+          <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] capitalize">{tituloPeriodo}</p>
         </div>
         <button
           type="button"
@@ -217,23 +230,26 @@ export function AgendaView() {
             setEditingSesion(null)
             setShowModal(true)
           }}
-          className="ui-btn-primary rounded-xl px-4 py-2.5 text-xs font-semibold shadow-xs active:scale-[0.97]"
+          className="ui-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold shrink-0"
         >
-          + Nueva cita
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.3}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Nueva cita</span>
         </button>
       </div>
 
-      {/* Selector de vista y navegación */}
+      {/* Barra de controles: vista + navegación */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="ui-well inline-flex rounded-xl p-1">
+        <div className="ui-segmented inline-flex rounded-xl">
           {(['dia', 'semana', 'mes'] as VistaAgenda[]).map((mode) => (
             <button
               key={mode}
               type="button"
               onClick={() => setVista(mode)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition active:scale-95 ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-95 ${
                 vista === mode
-                  ? 'bg-[var(--accent)] text-white shadow-xs'
+                  ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-[var(--shadow-xs)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
               }`}
             >
@@ -247,14 +263,16 @@ export function AgendaView() {
             type="button"
             onClick={() => navegar(-1)}
             aria-label="Anterior"
-            className="ui-btn-secondary rounded-xl px-3 py-1.5 text-xs font-medium active:scale-95"
+            className="ui-btn-secondary h-9 w-9 rounded-xl flex items-center justify-center"
           >
-            ←
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
           </button>
           <button
             type="button"
             onClick={() => setFechaSeleccionada(startOfDay(new Date()))}
-            className="ui-btn-secondary rounded-xl px-3 py-1.5 text-xs font-medium active:scale-95"
+            className="ui-btn-secondary h-9 rounded-xl px-3.5 text-xs font-semibold"
           >
             Hoy
           </button>
@@ -262,16 +280,18 @@ export function AgendaView() {
             type="button"
             onClick={() => navegar(1)}
             aria-label="Siguiente"
-            className="ui-btn-secondary rounded-xl px-3 py-1.5 text-xs font-medium active:scale-95"
+            className="ui-btn-secondary h-9 w-9 rounded-xl flex items-center justify-center"
           >
-            →
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
           </button>
         </div>
       </div>
 
       {/* Tira semanal */}
       {vista === 'semana' && (
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
           {diasSemana.map((day, idx) => {
             const key = toLocalDateKey(day)
             const count = sesionesPorDia.get(key)?.length ?? 0
@@ -282,23 +302,33 @@ export function AgendaView() {
                 key={key}
                 type="button"
                 onClick={() => setFechaSeleccionada(day)}
-                className={`rounded-2xl border p-2 text-center transition active:scale-95 ${
+                className={`rounded-2xl border p-2.5 text-center transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:scale-95 ${
                   isSelected
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white shadow-[var(--shadow-btn-primary)]'
                     : isToday
-                      ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--accent-text)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                      ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                <p className="text-[10px] uppercase text-[var(--text-muted)]">{DIAS_SEMANA[idx]}</p>
-                <p className="mt-0.5 text-sm font-bold">{day.getDate()}</p>
-                <div className="mt-1 flex justify-center">
-                  {count > 0 ? (
-                    <span className="rounded-full bg-[var(--accent)] px-1.5 text-[10px] font-semibold text-white">
+                <p
+                  className={`text-[10px] font-semibold uppercase tracking-wider ${
+                    isSelected ? 'text-white/80' : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  {DIAS_SEMANA[idx]}
+                </p>
+                <p className="mt-1 text-sm font-extrabold tabular-nums">{day.getDate()}</p>
+                <div className="mt-1.5 flex justify-center h-4 items-center">
+                  {count > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
+                        isSelected
+                          ? 'bg-white/22 text-white'
+                          : 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      }`}
+                    >
                       {count}
                     </span>
-                  ) : (
-                    <span className="h-3.5" />
                   )}
                 </div>
               </button>
@@ -309,10 +339,13 @@ export function AgendaView() {
 
       {/* Grilla mensual */}
       {vista === 'mes' && (
-        <div className="ui-card rounded-2xl p-3.5">
-          <div className="grid grid-cols-7 gap-1 mb-1.5">
+        <div className="ui-card rounded-2xl p-4">
+          <div className="grid grid-cols-7 gap-1 mb-2">
             {DIAS_SEMANA.map((d) => (
-              <p key={d} className="text-center text-[10px] font-semibold uppercase text-[var(--text-muted)]">
+              <p
+                key={d}
+                className="text-center text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]"
+              >
                 {d}
               </p>
             ))}
@@ -331,17 +364,21 @@ export function AgendaView() {
                   key={key}
                   type="button"
                   onClick={() => setFechaSeleccionada(day)}
-                  className={`h-11 rounded-xl border flex flex-col items-center justify-center transition active:scale-95 ${
+                  className={`h-11 rounded-xl border flex flex-col items-center justify-center transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${
                     isSelected
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] font-bold'
+                      ? 'border-[var(--accent)] bg-[var(--accent)] text-white font-bold shadow-xs'
                       : isToday
-                        ? 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--accent-text)] font-semibold'
-                        : 'border-transparent hover:bg-[var(--bg-subtle)] text-[var(--text-main)]'
+                        ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)] font-bold'
+                        : 'border-transparent hover:bg-[var(--bg-subtle)] text-[var(--text-main)] font-medium'
                   }`}
                 >
-                  <span className="text-xs">{day.getDate()}</span>
+                  <span className="text-xs tabular-nums">{day.getDate()}</span>
                   {count > 0 && (
-                    <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                    <span
+                      className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
+                        isSelected ? 'bg-white' : 'bg-[var(--accent)]'
+                      }`}
+                    />
                   )}
                 </button>
               )
@@ -351,7 +388,7 @@ export function AgendaView() {
       )}
 
       {error && (
-        <div className="rounded-xl border border-[var(--rose-border)] bg-[var(--rose-soft)] px-4 py-3 text-xs text-[var(--rose-text)]">
+        <div className="rounded-xl border border-[var(--rose-border)] bg-[var(--rose-soft)] px-4 py-3 text-xs font-medium text-[var(--rose-text)]">
           {error}
         </div>
       )}
@@ -359,121 +396,210 @@ export function AgendaView() {
       {/* Lista de citas */}
       <div className="space-y-3">
         {vista !== 'dia' && (
-          <p className="text-xs font-semibold text-[var(--text-secondary)] capitalize">
-            Citas del {formatLongDate(fechaSeleccionada)} ({sesionesDelDia.length})
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-[var(--text-secondary)] capitalize">
+              {formatLongDate(fechaSeleccionada)}
+            </p>
+            <span className="rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+              {sesionesDelDia.length} {sesionesDelDia.length === 1 ? 'cita' : 'citas'}
+            </span>
+          </div>
         )}
 
         {loading ? (
-          <div className="ui-card rounded-2xl p-8 text-center text-xs text-[var(--text-muted)]">
-            Cargando agenda...
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="ui-card rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 flex-1">
+                    <div className="ui-skeleton h-12 w-20 rounded-xl" />
+                    <div className="space-y-2 flex-1 max-w-xs">
+                      <div className="ui-skeleton h-4 w-3/4 rounded-md" />
+                      <div className="ui-skeleton h-3 w-1/2 rounded-md" />
+                    </div>
+                  </div>
+                  <div className="ui-skeleton h-6 w-24 rounded-full" />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="ui-skeleton h-9 rounded-xl" />
+                  <div className="ui-skeleton h-9 rounded-xl" />
+                  <div className="ui-skeleton h-9 rounded-xl" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : sesionesDelDia.length === 0 ? (
-          <div className="ui-card rounded-2xl p-8 text-center">
-            <p className="text-sm font-medium text-[var(--text-main)]">No hay citas para este día</p>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <div className="ui-card rounded-2xl p-9 text-center flex flex-col items-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+            </div>
+            <p className="mt-3.5 text-sm font-bold text-[var(--text-main)]">Sin citas para este día</p>
+            <p className="mt-1 max-w-xs text-xs text-[var(--text-muted)] leading-relaxed">
               {pacientes.length === 0
                 ? 'Primero registra un paciente en la pestaña Pacientes.'
-                : 'Toca "+ Nueva cita" para programar una consulta.'}
+                : 'Programa una consulta para comenzar a organizar tu jornada.'}
             </p>
+            {pacientes.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingSesion(null)
+                  setShowModal(true)
+                }}
+                className="ui-btn-soft mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.3}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Agendar cita
+              </button>
+            )}
           </div>
         ) : (
-          sesionesDelDia.map((s) => {
+          sesionesDelDia.map((s, idx) => {
             const waUrl = buildWhatsAppReminderUrl(s.pacienteTelefono, s.pacienteNombre, s.fechaHora)
             const busy = updatingId === s.id
             return (
-              <article key={s.id} className="ui-card rounded-2xl p-4 space-y-3">
+              <article
+                key={s.id}
+                style={{ animationDelay: `${Math.min(idx, 5) * 35}ms` }}
+                className="ui-card ui-list-item rounded-2xl p-4 sm:p-5 space-y-3.5"
+              >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[var(--accent-text)]">
+                  <div className="flex items-start gap-3 min-w-0">
+                    {/* Columna horaria enmarcada */}
+                    <div className="ui-well shrink-0 rounded-xl px-3 py-2 text-center min-w-[78px]">
+                      <p className="text-xs font-extrabold tabular-nums text-[var(--accent-text)] leading-tight">
                         {formatTime(s.fechaHora)}
-                      </span>
-                      <span className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-secondary)]">
-                        {s.pacienteCodigo}
-                      </span>
+                      </p>
+                      <span
+                        className={`mt-1.5 inline-block h-1.5 w-1.5 rounded-full ${sesionDotClass(s.estado)}`}
+                      />
                     </div>
-                    <h2 className="mt-1 text-base font-semibold text-[var(--text-main)] truncate select-text">
-                      {s.pacienteNombre}
-                    </h2>
-                    {s.notasSesion && (
-                      <p className="mt-0.5 text-xs text-[var(--text-muted)] select-text">{s.notasSesion}</p>
-                    )}
+
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-secondary)]">
+                          {s.pacienteCodigo}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${sesionPillClass(s.estado)}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${sesionDotClass(s.estado)}`} />
+                          {ESTADO_SESION_LABEL[s.estado]}
+                        </span>
+                      </div>
+                      <h2 className="mt-1.5 text-[15px] font-bold tracking-tight text-[var(--text-main)] truncate select-text">
+                        {s.pacienteNombre}
+                      </h2>
+                      {s.notasSesion && (
+                        <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed select-text">
+                          {s.notasSesion}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${sesionPillClass(s.estado)}`}
-                    >
-                      {ESTADO_SESION_LABEL[s.estado]}
-                    </span>
-                    <p className="mt-1 text-xs font-semibold text-[var(--text-secondary)]">
+                    <p className="text-[11px] font-medium text-[var(--text-muted)]">Facturado</p>
+                    <p className="mt-0.5 text-sm font-extrabold tabular-nums text-[var(--text-main)]">
                       {formatUsd(s.montoFacturadoUsd)}
                     </p>
                   </div>
                 </div>
 
                 {/* Cambio rápido de estado */}
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     disabled={busy || s.estado === 'REALIZADA'}
                     onClick={() => void cambiarEstadoRapido(s, 'REALIZADA')}
-                    className={`rounded-xl border px-2 py-2 text-xs font-medium transition active:scale-[0.97] ${
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${
                       s.estado === 'REALIZADA'
-                        ? 'border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent)]/40'
+                        ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--accent-text)]'
                     }`}
                   >
-                    Realizada
+                    <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Realizada</span>
                   </button>
                   <button
                     type="button"
                     disabled={busy || s.estado === 'INASISTENCIA'}
                     onClick={() => void cambiarEstadoRapido(s, 'INASISTENCIA')}
-                    className={`rounded-xl border px-2 py-2 text-xs font-medium transition active:scale-[0.97] ${
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${
                       s.estado === 'INASISTENCIA'
-                        ? 'border-[var(--rose-border)] bg-[var(--rose-soft)] text-[var(--rose-text)] font-semibold'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--rose-border)]'
+                        ? 'border-[var(--rose-border)] bg-[var(--rose-soft)] text-[var(--rose-text)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--rose-border)] hover:text-[var(--rose-text)]'
                     }`}
                   >
-                    Inasistencia
+                    <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M12 3a9 9 0 110 18 9 9 0 010-18z" />
+                    </svg>
+                    <span>Inasistencia</span>
                   </button>
                   <button
                     type="button"
                     disabled={busy || s.estado === 'CANCELADA_A_TIEMPO'}
                     onClick={() => void cambiarEstadoRapido(s, 'CANCELADA_A_TIEMPO')}
-                    className={`rounded-xl border px-2 py-2 text-xs font-medium transition active:scale-[0.97] ${
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${
                       s.estado === 'CANCELADA_A_TIEMPO'
-                        ? 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-main)] font-semibold'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                        ? 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-main)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
                     }`}
                   >
-                    Cancelada
+                    <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    <span>Cancelada</span>
                   </button>
                 </div>
 
                 {/* Acciones */}
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
                   {!waUrl ? (
-                    <span className="text-[11px] text-[var(--text-muted)]">Sin teléfono para WhatsApp</span>
+                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                      Sin teléfono para WhatsApp
+                    </span>
                   ) : s.estado === 'PROGRAMADA' ? (
                     <a
                       href={waUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium active:scale-[0.97]"
+                      className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
                     >
-                      Recordatorio WhatsApp
+                      <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                        />
+                      </svg>
+                      <span>Recordatorio WhatsApp</span>
                     </a>
                   ) : (
                     <button
                       type="button"
                       disabled
                       title="Solo disponible para citas en estado Programada"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] opacity-60 cursor-not-allowed"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] opacity-55 cursor-not-allowed"
                     >
-                      Recordatorio WhatsApp
+                      <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                        />
+                      </svg>
+                      <span>Recordatorio WhatsApp</span>
                     </button>
                   )}
 
@@ -484,7 +610,7 @@ export function AgendaView() {
                         setEditingSesion(s)
                         setShowModal(true)
                       }}
-                      className="ui-btn-secondary rounded-lg px-2.5 py-1.5 text-xs active:scale-95"
+                      className="ui-btn-secondary rounded-lg px-3 py-1.5 text-xs font-semibold"
                     >
                       Editar
                     </button>
@@ -492,7 +618,7 @@ export function AgendaView() {
                       type="button"
                       disabled={busy}
                       onClick={() => void eliminarSesion(s)}
-                      className="rounded-lg border border-[var(--rose-border)] bg-[var(--rose-soft)] px-2.5 py-1.5 text-xs text-[var(--rose-text)] active:scale-95 transition"
+                      className="ui-btn-danger rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                     >
                       Eliminar
                     </button>

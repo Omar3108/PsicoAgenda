@@ -12,6 +12,7 @@ import type {
 } from '../types/clinica'
 import { DatePicker } from './DatePicker'
 import { NumberInput } from './NumberInput'
+import { SelectField, type SelectOption } from './SelectField'
 
 const METODOS: MetodoPago[] = ['PAGO_MOVIL', 'ZELLE', 'PAYPAL', 'BINANCE']
 const MONEDAS: Moneda[] = ['USD', 'VES']
@@ -112,6 +113,45 @@ export function CobrosView() {
   const pacienteSeleccionado = useMemo(
     () => pacientes.find((p) => String(p.id) === pacienteId) ?? null,
     [pacientes, pacienteId],
+  )
+
+  const pacientePagoOptions = useMemo<SelectOption[]>(
+    () =>
+      pacientes.map((p) => ({
+        value: String(p.id),
+        code: p.codigo,
+        label: p.nombreCompleto,
+        meta:
+          p.saldoPendienteUsd > 0
+            ? `Debe ${formatUsd(p.saldoPendienteUsd)}`
+            : p.saldoPendienteUsd < 0
+              ? `A favor ${formatUsd(Math.abs(p.saldoPendienteUsd))}`
+              : 'Al día',
+      })),
+    [pacientes],
+  )
+
+  const filtroPacienteOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: '', label: 'Todos los pacientes' },
+      ...pacientes.map((p) => ({
+        value: String(p.id),
+        code: p.codigo,
+        label: p.nombreCompleto,
+      })),
+    ],
+    [pacientes],
+  )
+
+  const filtroMetodoOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: '', label: 'Todos los métodos' },
+      ...METODOS.map((m) => ({
+        value: m,
+        label: METODO_PAGO_LABEL[m],
+      })),
+    ],
+    [],
   )
 
   const monedasPermitidas = MONEDAS_POR_METODO[metodoPago]
@@ -307,47 +347,48 @@ export function CobrosView() {
   return (
     <div className="space-y-5">
       <div className="select-none">
-        <h1 className="text-xl font-bold text-[var(--text-main)]">Cobros y Pagos</h1>
-        <p className="text-xs text-[var(--text-muted)]">
-          Registro multimoneda con tasa oficial del BCV congelada en cada pago.
+        <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-main)]">Cobros y Pagos</h1>
+        <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">
+          Registro multimoneda con tasa oficial del BCV o Binance congelada en cada pago.
         </p>
       </div>
 
       {/* Tarjeta Tasas del día */}
-      <section className="ui-card rounded-2xl p-4 space-y-3">
+      <section className="ui-card rounded-2xl p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
                 Tasas del día
               </span>
               {tasaActual && (
-                <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-text)]">
+                <span className="rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--accent-text)]">
                   {tasaActual.fuente === 'MANUAL' ? 'Manual' : 'BCV Oficial'} · {tasaActual.fecha}
                 </span>
               )}
             </div>
             {tasaActual ? (
-              <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <p className="text-lg font-bold text-[var(--text-main)]">
+              <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <p className="text-xl font-extrabold tracking-tight tabular-nums text-[var(--text-main)]">
                   Bs. {tasaActual.tasaUsdVes.toFixed(4)}{' '}
-                  <span className="text-xs font-normal text-[var(--text-muted)]">/ BCV USD</span>
+                  <span className="text-xs font-semibold text-[var(--text-muted)]">/ BCV USD</span>
                 </p>
                 {tasaActual.tasaEurVes && (
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-xs font-medium tabular-nums text-[var(--text-secondary)]">
                     BCV EUR: Bs. {tasaActual.tasaEurVes.toFixed(4)}
                     {tasaActual.tasaEurUsd ? ` (${tasaActual.tasaEurUsd.toFixed(4)} USD/EUR)` : ''}
                   </p>
                 )}
                 {tasaActual.tasaBinanceVes && (
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
                     Binance: Bs. {tasaActual.tasaBinanceVes.toFixed(2)}{' '}
-                    <span className="text-[var(--text-muted)]">/ USDT</span>
+                    <span className="font-normal text-[var(--text-muted)]">/ USDT</span>
                   </p>
                 )}
               </div>
             ) : (
-              <p className="mt-1 text-xs text-[var(--amber-text)]">
+              <p className="mt-1.5 text-xs font-medium text-[var(--amber-text)]">
                 Sin tasas guardadas aún. Pulsa &quot;Actualizar tasas&quot; o ingrésalas manualmente.
               </p>
             )}
@@ -358,14 +399,27 @@ export function CobrosView() {
               type="button"
               disabled={refreshingBcv}
               onClick={() => void refrescarBcv()}
-              className="ui-btn-soft rounded-xl px-3 py-2 text-xs font-medium active:scale-95 disabled:opacity-60"
+              className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-60"
             >
-              {refreshingBcv ? 'Consultando...' : 'Actualizar tasas'}
+              <svg
+                className={`h-3.5 w-3.5 ${refreshingBcv ? 'animate-spin' : ''}`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+              <span>{refreshingBcv ? 'Consultando...' : 'Actualizar tasas'}</span>
             </button>
             <button
               type="button"
               onClick={() => setShowManualTasa((v) => !v)}
-              className="ui-btn-secondary rounded-xl px-3 py-2 text-xs font-medium active:scale-95"
+              className="ui-btn-secondary rounded-xl px-3.5 py-2 text-xs font-semibold"
             >
               {showManualTasa ? 'Cerrar' : 'Editar manual'}
             </button>
@@ -375,14 +429,15 @@ export function CobrosView() {
         {showManualTasa && (
           <form
             onSubmit={guardarTasaManual}
-            className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+            className="pt-3.5 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-4 gap-3 items-end ui-view-enter"
           >
             <div>
-              <label htmlFor="bcv-usd" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                BCV USD / VES (Bs)
+              <label htmlFor="bcv-usd" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                BCV USD / VES
               </label>
               <NumberInput
                 id="bcv-usd"
+                prefix="Bs."
                 value={manualUsdVes}
                 onChange={setManualUsdVes}
                 step={0.1}
@@ -393,11 +448,12 @@ export function CobrosView() {
               />
             </div>
             <div>
-              <label htmlFor="bcv-eur" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                BCV EUR / VES (opcional)
+              <label htmlFor="bcv-eur" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                BCV EUR / VES (opc.)
               </label>
               <NumberInput
                 id="bcv-eur"
+                prefix="Bs."
                 value={manualEurVes}
                 onChange={setManualEurVes}
                 step={0.1}
@@ -407,11 +463,12 @@ export function CobrosView() {
               />
             </div>
             <div>
-              <label htmlFor="binance-usdt" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Binance USDT / VES (opcional)
+              <label htmlFor="binance-usdt" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                Binance USDT / VES
               </label>
               <NumberInput
                 id="binance-usdt"
+                prefix="Bs."
                 value={manualBinanceVes}
                 onChange={setManualBinanceVes}
                 step={1}
@@ -423,7 +480,7 @@ export function CobrosView() {
             <button
               type="submit"
               disabled={savingTasa}
-              className="ui-btn-primary rounded-xl px-4 py-2.5 text-xs font-semibold active:scale-[0.98] disabled:opacity-60"
+              className="ui-btn-primary rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-60"
             >
               {savingTasa ? 'Guardando...' : 'Guardar tasas'}
             </button>
@@ -432,50 +489,40 @@ export function CobrosView() {
       </section>
 
       {error && (
-        <div className="rounded-xl border border-[var(--rose-border)] bg-[var(--rose-soft)] px-4 py-3 text-xs text-[var(--rose-text)]">
+        <div className="rounded-xl border border-[var(--rose-border)] bg-[var(--rose-soft)] px-4 py-3 text-xs font-medium text-[var(--rose-text)]">
           {error}
         </div>
       )}
       {successMsg && (
-        <div className="rounded-xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-4 py-3 text-xs text-[var(--accent-text)]">
+        <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-xs font-semibold text-[var(--accent-text)]">
           {successMsg}
         </div>
       )}
 
       {/* Formulario ágil de registro de pago */}
-      <section className="ui-card rounded-2xl p-5">
-        <h2 className="text-sm font-bold text-[var(--text-main)]">Registrar pago</h2>
+      <section className="ui-card rounded-2xl p-5 sm:p-6">
+        <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-main)]">Registrar pago</h2>
 
         <form onSubmit={registrarPago} className="mt-4 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label htmlFor="pago-paciente" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="pago-paciente" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                 Paciente
               </label>
-              <select
+              <SelectField
                 id="pago-paciente"
-                required
                 value={pacienteId}
-                onChange={(e) => setPacienteId(e.target.value)}
-                className="ui-input w-full rounded-xl px-3.5 py-2.5 text-sm"
-              >
-                {pacientes.length === 0 && <option value="">No hay pacientes registrados</option>}
-                {pacientes.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.codigo} — {p.nombreCompleto} (
-                    {p.saldoPendienteUsd > 0
-                      ? `Debe ${formatUsd(p.saldoPendienteUsd)}`
-                      : p.saldoPendienteUsd < 0
-                        ? `A favor ${formatUsd(Math.abs(p.saldoPendienteUsd))}`
-                        : 'Al día'}
-                    )
-                  </option>
-                ))}
-              </select>
+                onChange={setPacienteId}
+                options={pacientePagoOptions}
+                placeholder={pacientes.length === 0 ? 'No hay pacientes registrados' : 'Seleccionar paciente...'}
+                searchable={pacientes.length > 5}
+                searchPlaceholder="Buscar paciente..."
+                disabled={pacientes.length === 0}
+              />
             </div>
 
             <div>
-              <label htmlFor="pago-fecha" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="pago-fecha" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                 Fecha de pago
               </label>
               <DatePicker id="pago-fecha" value={fechaPago} onChange={setFechaPago} />
@@ -483,15 +530,15 @@ export function CobrosView() {
           </div>
 
           {pacienteSeleccionado && (
-            <div className="ui-well flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs">
+            <div className="ui-well flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs">
               <span className="text-[var(--text-secondary)]">
                 Estado de cuenta:{' '}
                 <strong
-                  className={
+                  className={`tabular-nums ${
                     pacienteSeleccionado.saldoPendienteUsd > 0
                       ? 'text-[var(--rose-text)]'
                       : 'text-[var(--accent-text)]'
-                  }
+                  }`}
                 >
                   {pacienteSeleccionado.saldoPendienteUsd > 0
                     ? `Pendiente ${formatUsd(pacienteSeleccionado.saldoPendienteUsd)}`
@@ -505,7 +552,7 @@ export function CobrosView() {
                 <button
                   type="button"
                   onClick={autocompletarSaldoPendiente}
-                  className="ui-btn-soft rounded-lg px-2.5 py-1 text-[11px] font-medium active:scale-95"
+                  className="ui-btn-soft rounded-lg px-2.5 py-1 text-[11px] font-semibold"
                 >
                   Usar saldo pendiente
                 </button>
@@ -515,17 +562,17 @@ export function CobrosView() {
 
           {/* Método de pago */}
           <div>
-            <p className="text-xs font-medium text-[var(--text-secondary)] mb-1.5">Método de pago</p>
+            <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Método de pago</p>
             <div className="flex flex-wrap gap-1.5">
               {METODOS.map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => handleSelectMetodo(m)}
-                  className={`rounded-xl border px-3 py-2 text-xs font-medium transition active:scale-95 ${
+                  className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${
                     metodoPago === m
-                      ? 'border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                      ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
                   }`}
                 >
                   {METODO_PAGO_LABEL[m]}
@@ -537,8 +584,8 @@ export function CobrosView() {
           {/* Moneda y Monto */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <p className="text-xs font-medium text-[var(--text-secondary)] mb-1.5">Moneda</p>
-              <div className="grid grid-cols-2 gap-1.5">
+              <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Moneda</p>
+              <div className="ui-segmented grid grid-cols-2 rounded-xl">
                 {MONEDAS.map((mon) => {
                   const permitida = monedasPermitidas.includes(mon)
                   return (
@@ -547,10 +594,10 @@ export function CobrosView() {
                       type="button"
                       disabled={!permitida}
                       onClick={() => handleSelectMoneda(mon)}
-                      className={`rounded-xl border py-2.5 text-xs font-semibold transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed ${
+                      className={`rounded-lg py-2 text-xs font-bold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed ${
                         moneda === mon
-                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                          ? 'bg-[var(--accent)] text-white shadow-xs'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
                       }`}
                     >
                       {mon}
@@ -561,11 +608,12 @@ export function CobrosView() {
             </div>
 
             <div>
-              <label htmlFor="pago-monto" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="pago-monto" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                 Monto ({moneda})
               </label>
               <NumberInput
                 id="pago-monto"
+                prefix={moneda === 'VES' ? 'Bs.' : '$'}
                 value={montoOriginal}
                 onChange={setMontoOriginal}
                 step={moneda === 'VES' ? 100 : 5}
@@ -580,7 +628,7 @@ export function CobrosView() {
           {/* Selector de tasa cambiaria para VES */}
           {moneda === 'VES' && (
             <div className="space-y-2.5">
-              <p className="text-xs font-medium text-[var(--text-secondary)]">
+              <p className="text-xs font-semibold text-[var(--text-secondary)]">
                 Tasa cambiaria para bolívares (VES)
               </p>
               <div className="grid grid-cols-3 gap-2">
@@ -588,14 +636,14 @@ export function CobrosView() {
                   type="button"
                   disabled={!tasaActual?.tasaUsdVes}
                   onClick={() => setTipoTasaVes('BCV_USD')}
-                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
                     tipoTasaVes === 'BCV_USD'
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-xs'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-xs)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
                   }`}
                 >
-                  <span className="text-xs font-semibold leading-tight">BCV USD</span>
-                  <span className="mt-0.5 text-[11px] font-mono opacity-85">
+                  <span className="text-xs font-bold leading-tight">BCV USD</span>
+                  <span className="mt-0.5 text-[11px] font-mono tabular-nums opacity-85">
                     {tasaActual?.tasaUsdVes ? `Bs. ${tasaActual.tasaUsdVes.toFixed(2)}` : 'Sin tasa'}
                   </span>
                 </button>
@@ -604,14 +652,14 @@ export function CobrosView() {
                   type="button"
                   disabled={!tasaActual?.tasaEurVes}
                   onClick={() => setTipoTasaVes('BCV_EUR')}
-                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
                     tipoTasaVes === 'BCV_EUR'
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-xs'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-xs)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
                   }`}
                 >
-                  <span className="text-xs font-semibold leading-tight">BCV EUR</span>
-                  <span className="mt-0.5 text-[11px] font-mono opacity-85">
+                  <span className="text-xs font-bold leading-tight">BCV EUR</span>
+                  <span className="mt-0.5 text-[11px] font-mono tabular-nums opacity-85">
                     {tasaActual?.tasaEurVes ? `Bs. ${tasaActual.tasaEurVes.toFixed(2)}` : 'No disp.'}
                   </span>
                 </button>
@@ -619,16 +667,16 @@ export function CobrosView() {
                 <button
                   type="button"
                   onClick={() => setTipoTasaVes('BINANCE')}
-                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition active:scale-95 ${
+                  className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2.5 text-center transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${
                     tipoTasaVes === 'BINANCE'
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-xs'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-xs)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
                   }`}
                 >
-                  <span className="text-xs font-semibold leading-tight">
+                  <span className="text-xs font-bold leading-tight">
                     {binanceDisponible ? 'Tasa Binance' : 'Personalizada'}
                   </span>
-                  <span className="mt-0.5 text-[11px] font-mono opacity-85">
+                  <span className="mt-0.5 text-[11px] font-mono tabular-nums opacity-85">
                     {binanceDisponible && tasaActual?.tasaBinanceVes
                       ? `Bs. ${tasaActual.tasaBinanceVes.toFixed(2)}`
                       : tasaPersonalizadaVes && Number(tasaPersonalizadaVes) > 0
@@ -642,12 +690,13 @@ export function CobrosView() {
                 <div>
                   <label
                     htmlFor="pago-tasa-personalizada"
-                    className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
                   >
                     Tasa personalizada (Bs / USD)
                   </label>
                   <NumberInput
                     id="pago-tasa-personalizada"
+                    prefix="Bs."
                     value={tasaPersonalizadaVes}
                     onChange={setTasaPersonalizadaVes}
                     step={1}
@@ -663,9 +712,11 @@ export function CobrosView() {
 
           {/* Conversión en vivo */}
           {montoUsdCalculado !== null && (
-            <div className="rounded-xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-4 py-3 flex items-center justify-between">
-              <span className="text-xs text-[var(--accent-text)]">Equivalente acreditado en cuenta (USD)</span>
-              <span className="text-lg font-bold text-[var(--accent-text)]">
+            <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--accent-text)]">
+                Equivalente acreditado en cuenta (USD)
+              </span>
+              <span className="text-lg font-extrabold tabular-nums text-[var(--accent-text)]">
                 {formatUsd(montoUsdCalculado)}
               </span>
             </div>
@@ -674,7 +725,7 @@ export function CobrosView() {
           {/* Referencia y notas */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="pago-ref" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="pago-ref" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                 Referencia (opcional)
               </label>
               <input
@@ -687,7 +738,7 @@ export function CobrosView() {
               />
             </div>
             <div>
-              <label htmlFor="pago-notas" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <label htmlFor="pago-notas" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                 Nota (opcional)
               </label>
               <input
@@ -704,7 +755,7 @@ export function CobrosView() {
           <button
             type="submit"
             disabled={savingPago || pacientes.length === 0}
-            className="ui-btn-primary w-full sm:w-auto rounded-xl px-5 py-2.5 text-sm font-semibold shadow-xs active:scale-[0.98] disabled:opacity-60"
+            className="ui-btn-primary w-full sm:w-auto rounded-xl px-6 py-2.5 text-sm font-semibold disabled:opacity-60"
           >
             {savingPago ? 'Registrando...' : 'Registrar pago'}
           </button>
@@ -712,84 +763,97 @@ export function CobrosView() {
       </section>
 
       {/* Historial de pagos */}
-      <section className="ui-card rounded-2xl p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <h2 className="text-sm font-bold text-[var(--text-main)]">
-            Pagos registrados ({pagos.length})
-          </h2>
+      <section className="ui-card rounded-2xl overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-4 border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-main)]">
+              Pagos registrados
+            </h2>
+            <span className="rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+              {pagos.length}
+            </span>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <select
-              aria-label="Filtrar pagos por paciente"
+            <SelectField
+              ariaLabel="Filtrar pagos por paciente"
               value={filtroPacienteId}
-              onChange={(e) => setFiltroPacienteId(e.target.value)}
-              className="ui-input rounded-xl px-3 py-1.5 text-xs"
-            >
-              <option value="">Todos los pacientes</option>
-              {pacientes.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.codigo} — {p.nombreCompleto}
-                </option>
-              ))}
-            </select>
+              onChange={setFiltroPacienteId}
+              options={filtroPacienteOptions}
+              searchable={pacientes.length > 5}
+              searchPlaceholder="Buscar paciente..."
+              compact
+              minPopoverWidth={230}
+              align="right"
+              className="min-w-44"
+            />
 
-            <select
-              aria-label="Filtrar pagos por método"
+            <SelectField
+              ariaLabel="Filtrar pagos por método"
               value={filtroMetodo}
-              onChange={(e) => setFiltroMetodo(e.target.value as MetodoPago | '')}
-              className="ui-input rounded-xl px-3 py-1.5 text-xs"
-            >
-              <option value="">Todos los métodos</option>
-              {METODOS.map((m) => (
-                <option key={m} value={m}>
-                  {METODO_PAGO_LABEL[m]}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setFiltroMetodo(val as MetodoPago | '')}
+              options={filtroMetodoOptions}
+              compact
+              minPopoverWidth={176}
+              align="right"
+              className="min-w-40"
+            />
           </div>
         </div>
 
         {loading ? (
-          <p className="py-6 text-center text-xs text-[var(--text-muted)]">Cargando pagos...</p>
+          <div className="divide-y divide-[var(--border-subtle)]">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="px-5 py-4 flex items-center justify-between gap-3">
+                <div className="space-y-2 flex-1 max-w-sm">
+                  <div className="ui-skeleton h-4 w-2/3 rounded-md" />
+                  <div className="ui-skeleton h-3 w-1/2 rounded-md" />
+                </div>
+                <div className="ui-skeleton h-6 w-20 rounded-lg" />
+              </div>
+            ))}
+          </div>
         ) : pagos.length === 0 ? (
-          <p className="py-6 text-center text-xs text-[var(--text-muted)]">
+          <p className="py-8 text-center text-xs text-[var(--text-muted)]">
             No hay pagos registrados con los filtros actuales.
           </p>
         ) : (
-          <div className="space-y-2.5">
+          <div className="divide-y divide-[var(--border-subtle)]">
             {pagos.map((pago) => (
               <article
                 key={pago.id}
-                className="ui-well rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
+                className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 transition-colors hover:bg-[var(--bg-subtle)]/40"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-secondary)]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-secondary)]">
                       {pago.pacienteCodigo}
                     </span>
-                    <span className="text-sm font-semibold text-[var(--text-main)] truncate">
+                    <span className="text-sm font-bold text-[var(--text-main)] truncate select-text">
                       {pago.pacienteNombre}
                     </span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                      {METODO_PAGO_LABEL[pago.metodoPago]}
+                    </span>
                   </div>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {pago.fechaPago} · {METODO_PAGO_LABEL[pago.metodoPago]} ·{' '}
-                    {formatMoney(pago.montoOriginal, pago.moneda)}
-                    {pago.tasaBcv ? ` (Tasa: ${pago.tasaBcv.toFixed(4)})` : ''}
+                  <p className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
+                    {pago.fechaPago} · {formatMoney(pago.montoOriginal, pago.moneda)}
+                    {pago.tasaBcv ? ` · Tasa ${pago.tasaBcv.toFixed(4)}` : ''}
                     {pago.referencia ? ` · Ref: ${pago.referencia}` : ''}
                   </p>
                   {pago.notas && (
-                    <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">{pago.notas}</p>
+                    <p className="mt-0.5 text-[11px] text-[var(--text-muted)] select-text">{pago.notas}</p>
                   )}
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
-                  <p className="text-base font-bold text-[var(--accent-text)]">
+                  <p className="text-base font-extrabold tabular-nums text-[var(--accent-text)]">
                     {formatUsd(pago.montoUsd)}
                   </p>
                   <button
                     type="button"
                     disabled={deletingId === pago.id}
                     onClick={() => void eliminarPago(pago)}
-                    className="rounded-lg border border-[var(--rose-border)] bg-[var(--rose-soft)] px-2.5 py-1 text-xs text-[var(--rose-text)] active:scale-95 disabled:opacity-50 transition"
+                    className="ui-btn-danger rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                   >
                     Eliminar
                   </button>

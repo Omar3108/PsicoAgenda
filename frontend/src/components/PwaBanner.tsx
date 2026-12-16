@@ -87,28 +87,29 @@ export function PwaBanner() {
   }
 
   return (
-    <div className="mb-4 space-y-2">
+    <div className="mb-5 space-y-2">
       {offline && (
-        <div className="rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3.5 py-2.5 text-xs text-[var(--amber-text)] flex items-center justify-between gap-2">
+        <div className="rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-3 text-xs font-medium text-[var(--amber-text)] flex items-center gap-2.5">
+          <span className="h-2 w-2 rounded-full bg-[var(--amber-text)] shrink-0" />
           <span>Sin conexión a internet. Mostrando interfaz y datos en caché.</span>
         </div>
       )}
 
       {needRefresh && (
-        <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3.5 py-2.5 text-xs text-[var(--accent-text)] flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-xs font-medium text-[var(--accent-text)] flex items-center justify-between gap-3">
           <span>Hay una nueva versión de PsicoAgenda disponible.</span>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setNeedRefresh(false)}
-              className="ui-btn-secondary rounded-lg px-2.5 py-1 text-[11px]"
+              className="ui-btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold"
             >
               Luego
             </button>
             <button
               type="button"
               onClick={() => void updateServiceWorker(true)}
-              className="ui-btn-primary rounded-lg px-2.5 py-1 text-[11px] font-semibold active:scale-95"
+              className="ui-btn-primary rounded-lg px-3 py-1.5 text-[11px] font-semibold"
             >
               Actualizar
             </button>
@@ -117,20 +118,20 @@ export function PwaBanner() {
       )}
 
       {showAndroidInstall && (
-        <div className="ui-card rounded-2xl px-3.5 py-2.5 text-xs text-[var(--text-secondary)] flex items-center justify-between gap-3">
+        <div className="ui-card rounded-2xl px-4 py-3 text-xs text-[var(--text-secondary)] flex items-center justify-between gap-3">
           <span>Instala PsicoAgenda en tu teléfono para abrirla como app.</span>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={dismissInstall}
-              className="rounded-lg px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              className="rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-main)]"
             >
               Ocultar
             </button>
             <button
               type="button"
               onClick={() => void handleInstall()}
-              className="ui-btn-primary rounded-lg px-3 py-1 text-[11px] font-semibold active:scale-95"
+              className="ui-btn-primary rounded-lg px-3 py-1.5 text-[11px] font-semibold"
             >
               Instalar app
             </button>
@@ -139,7 +140,7 @@ export function PwaBanner() {
       )}
 
       {showIosTip && (
-        <div className="ui-card rounded-2xl px-3.5 py-2.5 text-xs text-[var(--text-secondary)] flex items-center justify-between gap-3">
+        <div className="ui-card rounded-2xl px-4 py-3 text-xs text-[var(--text-secondary)] flex items-center justify-between gap-3">
           <span>
             En iPhone/iPad: toca <strong className="text-[var(--text-main)]">Compartir</strong> y luego{' '}
             <strong className="text-[var(--text-main)]">Agregar a inicio</strong> para instalarla.
