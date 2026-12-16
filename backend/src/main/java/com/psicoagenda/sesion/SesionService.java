@@ -7,6 +7,7 @@ import jakarta.ws.rs.NotFoundException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +72,31 @@ public class SesionService {
         sesion.persist();
 
         return SesionResponse.from(sesion);
+    }
+
+    @Transactional
+    public List<SesionResponse> crearRecurrentes(SesionRecurrenteRequest request) {
+        Paciente paciente = Paciente.findById(request.pacienteId());
+        if (paciente == null) {
+            throw new NotFoundException("Paciente no encontrado");
+        }
+
+        EstadoSesion estado = request.estado() != null ? request.estado() : EstadoSesion.PROGRAMADA;
+        BigDecimal monto = calcularMontoFacturado(estado, paciente.tarifaUsd);
+        String notas = normalizeBlank(request.notasSesion());
+
+        List<SesionResponse> creadas = new ArrayList<>(request.cantidad());
+        for (int i = 0; i < request.cantidad(); i++) {
+            Sesion sesion = new Sesion();
+            sesion.paciente = paciente;
+            sesion.fechaHora = request.fechaHoraInicio().plusDays((long) i * request.cadaDias());
+            sesion.estado = estado;
+            sesion.montoFacturadoUsd = monto;
+            sesion.notasSesion = notas;
+            sesion.persist();
+            creadas.add(SesionResponse.from(sesion));
+        }
+        return creadas;
     }
 
     @Transactional

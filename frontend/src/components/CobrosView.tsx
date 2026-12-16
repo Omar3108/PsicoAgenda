@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useToast } from '../context/toastContext'
 import { apiFetch, ApiError } from '../lib/api'
 import { formatMoney, formatUsd, METODO_PAGO_LABEL, toLocalDateKey } from '../lib/format'
 import type {
@@ -10,6 +11,7 @@ import type {
   TasaBcv,
   TasaBcvManualRequest,
 } from '../types/clinica'
+import { ConfirmDialog } from './ConfirmDialog'
 import { DatePicker } from './DatePicker'
 import { NumberInput } from './NumberInput'
 import { SelectField, type SelectOption } from './SelectField'
@@ -30,6 +32,7 @@ const MONEDAS_POR_METODO: Record<MetodoPago, Moneda[]> = {
 type TipoTasaVes = 'BCV_USD' | 'BCV_EUR' | 'BINANCE'
 
 export function CobrosView() {
+  const { showToast } = useToast()
   const [todayStr] = useState<string>(() => toLocalDateKey(new Date()))
   const [pacientes, setPacientes] = useState<Paciente[]>([])
   const [pagos, setPagos] = useState<Pago[]>([])
@@ -63,6 +66,7 @@ export function CobrosView() {
   const [filtroPacienteId, setFiltroPacienteId] = useState('')
   const [filtroMetodo, setFiltroMetodo] = useState<MetodoPago | ''>('')
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Pago | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -319,9 +323,9 @@ export function CobrosView() {
       setMontoOriginal('')
       setReferencia('')
       setNotas('')
-      setSuccessMsg(
-        `Pago registrado: ${formatUsd(creado.montoUsd)} para ${creado.pacienteNombre}.`,
-      )
+      const msg = `Pago registrado: ${formatUsd(creado.montoUsd)} para ${creado.pacienteNombre}.`
+      setSuccessMsg(msg)
+      showToast(msg)
       setReloadKey((k) => k + 1)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo registrar el pago')
@@ -330,12 +334,16 @@ export function CobrosView() {
     }
   }
 
-  async function eliminarPago(pago: Pago) {
+  async function confirmarEliminarPago() {
+    if (!deleteTarget) return
+    const pago = deleteTarget
     setDeletingId(pago.id)
     setError(null)
     setSuccessMsg(null)
     try {
       await apiFetch<void>(`/pagos/${pago.id}`, { method: 'DELETE' })
+      setDeleteTarget(null)
+      showToast(`Pago de ${pago.pacienteNombre} (${formatUsd(pago.montoUsd)}) eliminado.`)
       setReloadKey((k) => k + 1)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo eliminar el pago')
@@ -852,7 +860,7 @@ export function CobrosView() {
                   <button
                     type="button"
                     disabled={deletingId === pago.id}
-                    onClick={() => void eliminarPago(pago)}
+                    onClick={() => setDeleteTarget(pago)}
                     className="ui-btn-danger rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                   >
                     Eliminar
@@ -863,6 +871,20 @@ export function CobrosView() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="¿Eliminar este pago?"
+        description={
+          deleteTarget
+            ? `Se eliminará el pago de ${formatUsd(deleteTarget.montoUsd)} registrado para ${deleteTarget.pacienteNombre} el ${deleteTarget.fechaPago} y se recalculará su saldo.`
+            : ''
+        }
+        confirmLabel="Sí, eliminar"
+        loading={deleteTarget !== null && deletingId === deleteTarget.id}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmarEliminarPago()}
+      />
     </div>
   )
 }

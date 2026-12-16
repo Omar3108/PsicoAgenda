@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../context/authContext'
+import { useToast } from '../context/toastContext'
 import { apiFetch, ApiError } from '../lib/api'
+import { buildGoogleCalendarUrl } from '../lib/calendar'
 import {
   ESTADO_SESION_LABEL,
   formatLongDate,
@@ -10,6 +13,9 @@ import {
 } from '../lib/format'
 import { buildWhatsAppReminderUrl } from '../lib/whatsapp'
 import type { EstadoSesion, Paciente, Sesion } from '../types/clinica'
+import { CobroRapidoModal, type CobroRapidoPaciente } from './CobroRapidoModal'
+import { ConfirmDialog } from './ConfirmDialog'
+import { ReprogramarSesionModal } from './ReprogramarSesionModal'
 import { SesionFormModal } from './SesionFormModal'
 
 type VistaAgenda = 'dia' | 'semana' | 'mes'
@@ -65,6 +71,9 @@ function sesionDotClass(estado: EstadoSesion): string {
 }
 
 export function AgendaView() {
+  const { user } = useAuth()
+  const { showToast } = useToast()
+
   const [vista, setVista] = useState<VistaAgenda>('dia')
   const [fechaSeleccionada, setFechaSeleccionada] = useState<Date>(() => startOfDay(new Date()))
   const [sesiones, setSesiones] = useState<Sesion[]>([])
@@ -74,9 +83,23 @@ export function AgendaView() {
 
   const [showModal, setShowModal] = useState(false)
   const [editingSesion, setEditingSesion] = useState<Sesion | null>(null)
+  const [reschedulingSesion, setReschedulingSesion] = useState<Sesion | null>(null)
+  const [cobroTarget, setCobroTarget] = useState<{
+    paciente: CobroRapidoPaciente
+    suggestedAmountUsd?: number
+    defaultNota?: string
+  } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Sesion | null>(null)
+
   const [updatingId, setUpdatingId] = useState<number | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [todayKey] = useState<string>(() => toLocalDateKey(new Date()))
+  const [nowMs, setNowMs] = useState<number>(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const rango = useMemo(() => {
     if (vista === 'dia') {
@@ -132,6 +155,12 @@ export function AgendaView() {
     }
   }, [rango, reloadKey])
 
+  const pacientesById = useMemo(() => {
+    const map = new Map<number, Paciente>()
+    for (const p of pacientes) map.set(p.id, p)
+    return map
+  }, [pacientes])
+
   const sesionesPorDia = useMemo(() => {
     const map = new Map<string, Sesion[]>()
     for (const s of sesiones) {
@@ -144,7 +173,48 @@ export function AgendaView() {
   }, [sesiones])
 
   const selectedKey = toLocalDateKey(fechaSeleccionada)
-  const sesionesDelDia = sesionesPorDia.get(selectedKey) ?? []
+  const sesionesDelDia = useMemo(
+    () => sesionesPorDia.get(selectedKey) ?? [],
+    [sesionesPorDia, selectedKey],
+  )
+
+  // Dashboard ligero del día seleccionado
+  const resumenDia = useMemo(() => {
+    let realizadas = 0
+    let programadas = 0
+    let facturado = 0
+    for (const s of sesionesDelDia) {
+      if (s.estado === 'REALIZADA') realizadas += 1
+      if (s.estado === 'PROGRAMADA') programadas += 1
+      facturado += s.montoFacturadoUsd
+    }
+    return { total: sesionesDelDia.length, realizadas, programadas, facturado }
+  }, [sesionesDelDia])
+
+  // Próxima cita (solo cuando se mira el día de hoy)
+  const proximaCitaId = useMemo(() => {
+    if (selectedKey !== todayKey) return null
+    const nowThreshold = nowMs - 15 * 60 * 1000
+    const next = sesionesDelDia.find(
+      (s) => s.estado === 'PROGRAMADA' && new Date(s.fechaHora).getTime() >= nowThreshold,
+    )
+    return next?.id ?? null
+  }, [selectedKey, todayKey, sesionesDelDia, nowMs])
+
+  function abrirCobroRapido(s: Sesion) {
+    const pac = pacientesById.get(s.pacienteId)
+    setCobroTarget({
+      paciente: {
+        id: s.pacienteId,
+        codigo: s.pacienteCodigo,
+        nombreCompleto: s.pacienteNombre,
+        tarifaUsd: pac?.tarifaUsd ?? s.pacienteTarifaUsd,
+        saldoPendienteUsd: pac?.saldoPendienteUsd,
+      },
+      suggestedAmountUsd: s.pacienteTarifaUsd,
+      defaultNota: `Sesión ${formatTime(s.fechaHora)}`,
+    })
+  }
 
   function navegar(delta: number) {
     if (vista === 'dia') {
@@ -166,6 +236,15 @@ export function AgendaView() {
         body: JSON.stringify({ estado: nuevoEstado }),
       })
       setSesiones((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
+      if (nuevoEstado === 'REALIZADA') {
+        showToast({
+          message: `Sesión de ${updated.pacienteNombre} marcada como realizada.`,
+          actionLabel: 'Cobrar',
+          onAction: () => abrirCobroRapido(updated),
+        })
+      } else {
+        showToast(`Estado actualizado a ${ESTADO_SESION_LABEL[nuevoEstado]}.`)
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo cambiar el estado')
     } finally {
@@ -173,12 +252,16 @@ export function AgendaView() {
     }
   }
 
-  async function eliminarSesion(sesion: Sesion) {
+  async function confirmarEliminarSesion() {
+    if (!deleteTarget) return
+    const sesion = deleteTarget
     setUpdatingId(sesion.id)
     setError(null)
     try {
       await apiFetch<void>(`/sesiones/${sesion.id}`, { method: 'DELETE' })
       setSesiones((prev) => prev.filter((item) => item.id !== sesion.id))
+      setDeleteTarget(null)
+      showToast(`Cita de ${sesion.pacienteNombre} eliminada.`)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo eliminar la cita')
     } finally {
@@ -288,6 +371,38 @@ export function AgendaView() {
           </button>
         </div>
       </div>
+
+      {/* Dashboard ligero del día */}
+      {!loading && (
+        <div className="ui-card grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] rounded-2xl overflow-hidden select-none">
+          <div className="px-4 py-3">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+              {selectedKey === todayKey ? 'Citas hoy' : 'Citas del día'}
+            </p>
+            <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[var(--text-main)]">
+              {resumenDia.total}
+            </p>
+          </div>
+          <div className="px-4 py-3">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Realizadas</p>
+            <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[var(--accent-text)]">
+              {resumenDia.realizadas}
+            </p>
+          </div>
+          <div className="px-4 py-3">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Programadas</p>
+            <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[var(--sky-text)]">
+              {resumenDia.programadas}
+            </p>
+          </div>
+          <div className="px-4 py-3">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Facturado</p>
+            <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[var(--text-main)]">
+              {formatUsd(resumenDia.facturado)}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Tira semanal */}
       {vista === 'semana' && (
@@ -443,7 +558,7 @@ export function AgendaView() {
             <p className="mt-1 max-w-xs text-xs text-[var(--text-muted)] leading-relaxed">
               {pacientes.length === 0
                 ? 'Primero registra un paciente en la pestaña Pacientes.'
-                : 'Programa una consulta para comenzar a organizar tu jornada.'}
+                : 'Programa una consulta o una rutina recurrente para organizar tu jornada.'}
             </p>
             {pacientes.length > 0 && (
               <button
@@ -464,17 +579,27 @@ export function AgendaView() {
         ) : (
           sesionesDelDia.map((s, idx) => {
             const waUrl = buildWhatsAppReminderUrl(s.pacienteTelefono, s.pacienteNombre, s.fechaHora)
+            const gcalUrl = buildGoogleCalendarUrl(s, user?.email)
             const busy = updatingId === s.id
+            const isNext = s.id === proximaCitaId
             return (
               <article
                 key={s.id}
                 style={{ animationDelay: `${Math.min(idx, 5) * 35}ms` }}
-                className="ui-card ui-list-item rounded-2xl p-4 sm:p-5 space-y-3.5"
+                className={`ui-card ui-list-item rounded-2xl p-4 sm:p-5 space-y-3.5 ${
+                  isNext ? 'border-[var(--accent)] ring-2 ring-[var(--accent-ring)]' : ''
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
                     {/* Columna horaria enmarcada */}
-                    <div className="ui-well shrink-0 rounded-xl px-3 py-2 text-center min-w-[78px]">
+                    <div
+                      className={`shrink-0 rounded-xl border px-3 py-2 text-center min-w-[78px] ${
+                        isNext
+                          ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]'
+                      }`}
+                    >
                       <p className="text-xs font-extrabold tabular-nums text-[var(--accent-text)] leading-tight">
                         {formatTime(s.fechaHora)}
                       </p>
@@ -485,6 +610,11 @@ export function AgendaView() {
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
+                        {isNext && (
+                          <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-white">
+                            Próxima cita
+                          </span>
+                        )}
                         <span className="rounded-md bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-secondary)]">
                           {s.pacienteCodigo}
                         </span>
@@ -565,60 +695,94 @@ export function AgendaView() {
 
                 {/* Acciones */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
-                  {!waUrl ? (
-                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                      Sin teléfono para WhatsApp
-                    </span>
-                  ) : s.estado === 'PROGRAMADA' ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!waUrl ? (
+                      <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                        Sin teléfono
+                      </span>
+                    ) : s.estado === 'PROGRAMADA' ? (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold"
+                      >
+                        <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                          />
+                        </svg>
+                        <span>WhatsApp</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        title="Solo disponible para citas en estado Programada"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] opacity-55 cursor-not-allowed"
+                      >
+                        <span>WhatsApp</span>
+                      </button>
+                    )}
+
                     <a
-                      href={waUrl}
+                      href={gcalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                      title="Agregar solo a tu Google Calendar (no se envía al paciente)"
+                      className="ui-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold"
                     >
-                      <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <svg className="h-3.5 w-3.5 shrink-0 text-[var(--sky-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
                         />
                       </svg>
-                      <span>Recordatorio WhatsApp</span>
+                      <span>Calendar</span>
                     </a>
-                  ) : (
+
                     <button
                       type="button"
-                      disabled
-                      title="Solo disponible para citas en estado Programada"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] opacity-55 cursor-not-allowed"
+                      onClick={() => abrirCobroRapido(s)}
+                      className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold"
                     >
                       <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                          d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 9v1"
                         />
                       </svg>
-                      <span>Recordatorio WhatsApp</span>
+                      <span>Cobrar</span>
                     </button>
-                  )}
+                  </div>
 
                   <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setReschedulingSesion(s)}
+                      className="ui-btn-secondary rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                    >
+                      Reprogramar
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
                         setEditingSesion(s)
                         setShowModal(true)
                       }}
-                      className="ui-btn-secondary rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      className="ui-btn-secondary rounded-lg px-2.5 py-1.5 text-xs font-semibold"
                     >
                       Editar
                     </button>
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void eliminarSesion(s)}
-                      className="ui-btn-danger rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                      onClick={() => setDeleteTarget(s)}
+                      className="ui-btn-danger rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                     >
                       Eliminar
                     </button>
@@ -639,13 +803,68 @@ export function AgendaView() {
             setShowModal(false)
             setEditingSesion(null)
           }}
-          onSaved={() => {
+          onSaved={(creadas) => {
+            const wasEditing = editingSesion !== null
             setShowModal(false)
             setEditingSesion(null)
             setReloadKey((k) => k + 1)
+            if (creadas.length > 1) {
+              showToast(`Se agendaron ${creadas.length} citas recurrentes.`)
+            } else if (creadas.length === 1) {
+              const first = creadas[0]
+              showToast({
+                message: wasEditing ? 'Cita actualizada.' : 'Cita agendada.',
+                actionLabel: 'Google Calendar',
+                actionHref: buildGoogleCalendarUrl(first, user?.email),
+              })
+            }
           }}
         />
       )}
+
+      {reschedulingSesion && (
+        <ReprogramarSesionModal
+          sesion={reschedulingSesion}
+          onClose={() => setReschedulingSesion(null)}
+          onSaved={(updated) => {
+            setReschedulingSesion(null)
+            setReloadKey((k) => k + 1)
+            showToast({
+              message: `Cita de ${updated.pacienteNombre} reprogramada.`,
+              actionLabel: 'Google Calendar',
+              actionHref: buildGoogleCalendarUrl(updated, user?.email),
+            })
+          }}
+        />
+      )}
+
+      {cobroTarget && (
+        <CobroRapidoModal
+          paciente={cobroTarget.paciente}
+          suggestedAmountUsd={cobroTarget.suggestedAmountUsd}
+          defaultNota={cobroTarget.defaultNota}
+          onClose={() => setCobroTarget(null)}
+          onSaved={(pago) => {
+            setCobroTarget(null)
+            setReloadKey((k) => k + 1)
+            showToast(`Pago registrado: ${formatUsd(pago.montoUsd)} (${pago.pacienteNombre}).`)
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="¿Eliminar esta cita?"
+        description={
+          deleteTarget
+            ? `Se eliminará la cita de ${deleteTarget.pacienteNombre} (${formatTime(deleteTarget.fechaHora)}). Esta acción no afecta otras citas recurrentes.`
+            : ''
+        }
+        confirmLabel="Sí, eliminar"
+        loading={deleteTarget !== null && updatingId === deleteTarget.id}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmarEliminarSesion()}
+      />
     </div>
   )
 }

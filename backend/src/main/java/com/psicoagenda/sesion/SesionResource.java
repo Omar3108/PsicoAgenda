@@ -45,6 +45,13 @@ public class SesionResource {
         return Response.status(Response.Status.CREATED).entity(creada).build();
     }
 
+    @POST
+    @Path("/recurrentes")
+    public Response crearRecurrentes(@Valid SesionRecurrenteRequest request) {
+        List<SesionResponse> creadas = sesionService.crearRecurrentes(request);
+        return Response.status(Response.Status.CREATED).entity(creadas).build();
+    }
+
     @PUT
     @Path("/{id}")
     public SesionResponse actualizar(@PathParam("id") Long id, @Valid SesionRequest request) {

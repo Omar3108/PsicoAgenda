@@ -175,4 +175,65 @@ class PacientesYSesionesTest {
                 .body("pacientes[1].estadoCuenta", is("AL_DIA"))
                 .body("pacientes[1].saldoPendienteUsd", comparesEqualTo(-45.00f));
     }
+
+    @Test
+    void testCrearSesionesRecurrentesYReprogramarUnaSola() {
+        String token = loginAndGetToken();
+
+        Integer pacienteId = given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "nombreCompleto", "Carlos Ramírez",
+                        "telefono", "+58 4125551234",
+                        "tarifaUsd", new BigDecimal("35.00"),
+                        "estado", "ACTIVO"
+                ))
+                .when().post("/api/pacientes")
+                .then()
+                .statusCode(201)
+                .extract().path("id");
+
+        // Crear 4 sesiones semanales (todos los martes a las 18:00)
+        java.util.List<Integer> ids = given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaHoraInicio", "2026-12-22T18:00:00-04:00",
+                        "cadaDias", 7,
+                        "cantidad", 4,
+                        "estado", "PROGRAMADA",
+                        "notasSesion", "Rutina martes"
+                ))
+                .when().post("/api/sesiones/recurrentes")
+                .then()
+                .statusCode(201)
+                .body("size()", is(4))
+                .extract().path("id");
+
+        // Reprogramar solo la segunda cita de 18:00 a 19:00
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaHora", "2026-12-29T19:00:00-04:00",
+                        "estado", "PROGRAMADA",
+                        "notasSesion", "Cambio puntual a las 7pm"
+                ))
+                .when().put("/api/sesiones/" + ids.get(1))
+                .then()
+                .statusCode(200)
+                .body("notasSesion", is("Cambio puntual a las 7pm"));
+
+        // Verificar que siguen existiendo las 4 citas del paciente
+        given()
+                .header("Authorization", "Bearer " + token)
+                .queryParam("pacienteId", pacienteId)
+                .when().get("/api/sesiones")
+                .then()
+                .statusCode(200)
+                .body("size()", is(4));
+    }
 }

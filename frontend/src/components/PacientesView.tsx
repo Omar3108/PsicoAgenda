@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useAuth } from '../context/authContext'
+import { useToast } from '../context/toastContext'
 import { apiFetch, ApiError } from '../lib/api'
+import { buildGoogleCalendarUrl } from '../lib/calendar'
 import { exportEstadoCuentaPacientePdf } from '../lib/exportPdf'
 import {
   ESTADO_PACIENTE_LABEL,
@@ -22,6 +25,7 @@ import type {
   PacienteRequest,
   Sesion,
 } from '../types/clinica'
+import { CobroRapidoModal } from './CobroRapidoModal'
 import { ImportPacientesModal } from './ImportPacientesModal'
 import { Modal } from './Modal'
 import { NumberInput } from './NumberInput'
@@ -276,6 +280,9 @@ function PacienteFormModal({ editing, onClose, onSaved }: PacienteModalProps) {
 }
 
 export function PacientesView() {
+  const { user } = useAuth()
+  const { showToast } = useToast()
+
   const [pacientes, setPacientes] = useState<Paciente[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -293,6 +300,7 @@ export function PacientesView() {
   const [detalleTab, setDetalleTab] = useState<'sesiones' | 'pagos'>('sesiones')
   const [loadingDetalle, setLoadingDetalle] = useState(false)
   const [showNuevaCita, setShowNuevaCita] = useState(false)
+  const [showCobroRapido, setShowCobroRapido] = useState(false)
 
   const filtroEstadoOptions = useMemo<SelectOption[]>(
     () => [
@@ -599,7 +607,7 @@ export function PacientesView() {
         onClose={cerrarDetalle}
         size="xl"
         zIndexClass="z-40"
-        disableEscape={showForm || showNuevaCita}
+        disableEscape={showForm || showNuevaCita || showCobroRapido}
         ariaLabel={detalle ? `Ficha de ${detalle.paciente.nombreCompleto}` : 'Ficha del paciente'}
         headerContent={
           detalle ? (
@@ -709,16 +717,32 @@ export function PacientesView() {
                 })()}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowNuevaCita(true)}
-                className="ui-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
-              >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                <span>Agendar cita</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCobroRapido(true)}
+                  className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 9v1"
+                    />
+                  </svg>
+                  <span>Cobrar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowNuevaCita(true)}
+                  className="ui-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>Agendar cita</span>
+                </button>
+              </div>
             </div>
           ) : undefined
         }
@@ -944,12 +968,14 @@ export function PacientesView() {
             setEditingPaciente(null)
           }}
           onSaved={() => {
+            const wasEditing = editingPaciente !== null
             setShowForm(false)
             setEditingPaciente(null)
             if (detalle) {
               void abrirDetalle(detalle.paciente.id)
             }
             void cargarPacientes()
+            showToast(wasEditing ? 'Paciente actualizado.' : 'Paciente registrado.')
           }}
         />
       )}
@@ -958,19 +984,41 @@ export function PacientesView() {
           pacientes={[detalle.paciente]}
           defaultPacienteId={detalle.paciente.id}
           onClose={() => setShowNuevaCita(false)}
-          onSaved={() => {
+          onSaved={(creadas) => {
             setShowNuevaCita(false)
             void abrirDetalle(detalle.paciente.id)
             void cargarPacientes()
+            if (creadas.length > 1) {
+              showToast(`Se agendaron ${creadas.length} citas recurrentes.`)
+            } else if (creadas.length === 1) {
+              showToast({
+                message: 'Cita agendada.',
+                actionLabel: 'Google Calendar',
+                actionHref: buildGoogleCalendarUrl(creadas[0], user?.email),
+              })
+            }
+          }}
+        />
+      )}
+      {showCobroRapido && detalle && (
+        <CobroRapidoModal
+          paciente={detalle.paciente}
+          onClose={() => setShowCobroRapido(false)}
+          onSaved={(pago) => {
+            setShowCobroRapido(false)
+            void abrirDetalle(detalle.paciente.id)
+            void cargarPacientes()
+            showToast(`Pago registrado: ${formatUsd(pago.montoUsd)}.`)
           }}
         />
       )}
       {showImport && (
         <ImportPacientesModal
           onClose={() => setShowImport(false)}
-          onImported={() => {
+          onImported={(count) => {
             setShowImport(false)
             void cargarPacientes()
+            showToast(`Se importaron ${count} pacientes.`)
           }}
         />
       )}
