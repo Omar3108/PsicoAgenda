@@ -8,6 +8,7 @@ import { ResumenView } from './components/ResumenView'
 import { AuthProvider } from './context/AuthProvider'
 import { useAuth } from './context/authContext'
 import { ThemeProvider } from './context/ThemeProvider'
+import { ToastProvider } from './context/ToastProvider'
 import type { AppSection } from './types/auth'
 
 function AuthenticatedApp() {
@@ -55,9 +56,11 @@ function AuthenticatedApp() {
 function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <AuthenticatedApp />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <AuthenticatedApp />
+        </AuthProvider>
+      </ToastProvider>
     </ThemeProvider>
   )
 }

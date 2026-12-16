@@ -56,6 +56,15 @@ export interface SesionRequest {
   notasSesion: string | null
 }
 
+export interface SesionRecurrenteRequest {
+  pacienteId: number
+  fechaHoraInicio: string
+  cadaDias: number
+  cantidad: number
+  estado?: EstadoSesion
+  notasSesion: string | null
+}
+
 export interface PagoResumenItem {
   id: number
   fechaPago: string
