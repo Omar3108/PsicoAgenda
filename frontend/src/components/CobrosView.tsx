@@ -13,14 +13,16 @@ import type {
 import { DatePicker } from './DatePicker'
 import { NumberInput } from './NumberInput'
 
-const METODOS: MetodoPago[] = ['PAGO_MOVIL', 'ZELLE', 'TRANSFERENCIA', 'EFECTIVO']
+const METODOS: MetodoPago[] = ['PAGO_MOVIL', 'ZELLE', 'PAYPAL', 'BINANCE']
 const MONEDAS: Moneda[] = ['USD', 'VES']
 
 const MONEDAS_POR_METODO: Record<MetodoPago, Moneda[]> = {
   PAGO_MOVIL: ['VES'],
   ZELLE: ['USD'],
+  PAYPAL: ['USD'],
+  BINANCE: ['USD'],
+  TRANSFERENCIA: ['VES'],
   EFECTIVO: ['USD'],
-  TRANSFERENCIA: ['VES', 'USD'],
   TARJETA: ['VES'],
 }
 

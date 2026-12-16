@@ -137,20 +137,18 @@ public class PagoService {
     }
 
     private static void validarMetodoYMoneda(MetodoPago metodo, Moneda moneda) {
-        if (metodo == MetodoPago.TARJETA) {
-            throw new BadRequestException("El método de pago Tarjeta no está habilitado");
+        if (metodo == MetodoPago.TARJETA || metodo == MetodoPago.TRANSFERENCIA || metodo == MetodoPago.EFECTIVO) {
+            throw new BadRequestException("Este método de pago no está habilitado");
         }
         if (moneda == Moneda.EUR) {
             throw new BadRequestException("No se reciben pagos en EUR. Registra el pago en USD o VES");
         }
-        if (metodo == MetodoPago.ZELLE && moneda != Moneda.USD) {
-            throw new BadRequestException("Zelle solo admite pagos en USD");
-        }
-        if (metodo == MetodoPago.EFECTIVO && moneda != Moneda.USD) {
-            throw new BadRequestException("Efectivo solo admite pagos en USD");
-        }
         if (metodo == MetodoPago.PAGO_MOVIL && moneda != Moneda.VES) {
             throw new BadRequestException("Pago Móvil solo admite pagos en VES");
+        }
+        if ((metodo == MetodoPago.ZELLE || metodo == MetodoPago.PAYPAL || metodo == MetodoPago.BINANCE)
+                && moneda != Moneda.USD) {
+            throw new BadRequestException("Este método de pago solo admite pagos en USD");
         }
     }
 

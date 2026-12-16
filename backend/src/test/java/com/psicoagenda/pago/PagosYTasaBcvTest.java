@@ -148,28 +148,14 @@ class PagosYTasaBcvTest {
                 .body("paciente.estadoCuenta", is("AL_DIA"))
                 .body("pagos.size()", is(2));
 
-        // 6. Validar reglas de método/moneda (EUR no permitido, Zelle solo USD, Pago Móvil solo VES, Efectivo solo USD, Tarjeta deshabilitada)
+        // 6. Validar reglas de método/moneda (EUR no permitido, PayPal/Binance/Zelle solo USD, Pago Móvil solo VES, Transferencia/Efectivo/Tarjeta deshabilitados)
         given()
                 .header("Authorization", "Bearer " + token)
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "pacienteId", pacienteId,
                         "fechaPago", hoy,
-                        "metodoPago", "EFECTIVO",
-                        "moneda", "EUR",
-                        "montoOriginal", new BigDecimal("10.00")
-                ))
-                .when().post("/api/pagos")
-                .then()
-                .statusCode(400);
-
-        given()
-                .header("Authorization", "Bearer " + token)
-                .contentType(ContentType.JSON)
-                .body(Map.of(
-                        "pacienteId", pacienteId,
-                        "fechaPago", hoy,
-                        "metodoPago", "ZELLE",
+                        "metodoPago", "TRANSFERENCIA",
                         "moneda", "VES",
                         "montoOriginal", new BigDecimal("600.00")
                 ))
@@ -177,14 +163,42 @@ class PagosYTasaBcvTest {
                 .then()
                 .statusCode(400);
 
-        // 7. Registrar pago en VES por transferencia usando tasa Binance (800 Bs / 80.0000 = $10.00 USD)
-        Integer pagoBinanceId = given()
+        given()
                 .header("Authorization", "Bearer " + token)
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "pacienteId", pacienteId,
                         "fechaPago", hoy,
-                        "metodoPago", "TRANSFERENCIA",
+                        "metodoPago", "PAYPAL",
+                        "moneda", "VES",
+                        "montoOriginal", new BigDecimal("600.00")
+                ))
+                .when().post("/api/pagos")
+                .then()
+                .statusCode(400);
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaPago", hoy,
+                        "metodoPago", "BINANCE",
+                        "moneda", "VES",
+                        "montoOriginal", new BigDecimal("600.00")
+                ))
+                .when().post("/api/pagos")
+                .then()
+                .statusCode(400);
+
+        // 7. Registrar pago en VES por Pago Móvil usando tasa Binance (800 Bs / 80.0000 = $10.00 USD) y pago USD por PayPal
+        Integer pagoBinanceTasaId = given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaPago", hoy,
+                        "metodoPago", "PAGO_MOVIL",
                         "moneda", "VES",
                         "montoOriginal", new BigDecimal("800.00"),
                         "tasaBcv", new BigDecimal("80.0000")
@@ -197,18 +211,41 @@ class PagosYTasaBcvTest {
                 .extract()
                 .path("id");
 
-        // 8. Listar pagos y eliminar pagos en VES
+        Integer pagoPaypalId = given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "pacienteId", pacienteId,
+                        "fechaPago", hoy,
+                        "metodoPago", "PAYPAL",
+                        "moneda", "USD",
+                        "montoOriginal", new BigDecimal("5.00")
+                ))
+                .when().post("/api/pagos")
+                .then()
+                .statusCode(201)
+                .body("montoUsd", comparesEqualTo(5.00f))
+                .extract()
+                .path("id");
+
+        // 8. Listar pagos y eliminar pagos de prueba
         given()
                 .header("Authorization", "Bearer " + token)
                 .queryParam("pacienteId", pacienteId)
                 .when().get("/api/pagos")
                 .then()
                 .statusCode(200)
-                .body("size()", greaterThanOrEqualTo(3));
+                .body("size()", greaterThanOrEqualTo(4));
 
         given()
                 .header("Authorization", "Bearer " + token)
-                .when().delete("/api/pagos/" + pagoBinanceId)
+                .when().delete("/api/pagos/" + pagoPaypalId)
+                .then()
+                .statusCode(204);
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .when().delete("/api/pagos/" + pagoBinanceTasaId)
                 .then()
                 .statusCode(204);
 

@@ -73,7 +73,14 @@ export interface PacienteDetalle {
   pagos: PagoResumenItem[]
 }
 
-export type MetodoPago = 'ZELLE' | 'PAGO_MOVIL' | 'TRANSFERENCIA' | 'TARJETA' | 'EFECTIVO'
+export type MetodoPago =
+  | 'ZELLE'
+  | 'PAGO_MOVIL'
+  | 'PAYPAL'
+  | 'BINANCE'
+  | 'TRANSFERENCIA'
+  | 'TARJETA'
+  | 'EFECTIVO'
 
 export type Moneda = 'USD' | 'VES' | 'EUR'
 

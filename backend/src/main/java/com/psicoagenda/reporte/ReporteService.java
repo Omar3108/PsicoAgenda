@@ -159,7 +159,7 @@ public class ReporteService {
         List<ResumenReporteResponse.CobroMetodoRow> cobrosPorMetodo = new ArrayList<>();
         for (MetodoPago m : MetodoPago.values()) {
             long count = countPorMetodo.get(m);
-            if (m == MetodoPago.TARJETA && count == 0) {
+            if ((m == MetodoPago.TARJETA || m == MetodoPago.TRANSFERENCIA || m == MetodoPago.EFECTIVO) && count == 0) {
                 continue;
             }
             BigDecimal total = montoPorMetodo.get(m).setScale(2, RoundingMode.HALF_UP);
