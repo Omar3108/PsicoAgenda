@@ -25,7 +25,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.classList.toggle('dark', isDark)
     root.style.colorScheme = isDark ? 'dark' : 'light'
 
-    const themeColor = isDark ? '#0f172a' : '#faf7f2'
+    const themeColor = isDark ? '#0b0f14' : '#f7f3ec'
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement('meta')

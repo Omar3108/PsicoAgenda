@@ -6,6 +6,7 @@ interface NumberInputProps {
   min?: number
   max?: number
   decimals?: number
+  prefix?: string
   placeholder?: string
   required?: boolean
   className?: string
@@ -19,6 +20,7 @@ export function NumberInput({
   min,
   max,
   decimals = 2,
+  prefix,
   placeholder,
   required,
   className = '',
@@ -33,7 +35,12 @@ export function NumberInput({
   }
 
   return (
-    <div className={`relative flex items-center ${className}`}>
+    <div className={`ui-input-group flex items-stretch rounded-xl overflow-hidden ${className}`}>
+      {prefix && (
+        <span className="flex items-center pl-3 pr-1 text-xs font-semibold text-[var(--text-muted)] select-none">
+          {prefix}
+        </span>
+      )}
       <input
         id={id}
         type="number"
@@ -45,15 +52,17 @@ export function NumberInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="ui-input w-full rounded-xl pl-3.5 pr-10 py-2.5 text-sm"
+        className={`w-full min-w-0 bg-transparent py-2.5 text-sm font-medium tabular-nums text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none ${
+          prefix ? 'pl-1 pr-2' : 'pl-3.5 pr-2'
+        }`}
       />
-      <div className="absolute right-1.5 inset-y-1.5 flex flex-col justify-center gap-0.5">
+      <div className="flex flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 w-8 shrink-0">
         <button
           type="button"
           tabIndex={-1}
           onClick={() => adjust(1)}
           aria-label="Aumentar valor"
-          className="flex h-4 w-6 items-center justify-center rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] active:scale-90 transition"
+          className="flex-1 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] active:scale-90 transition-[background-color,color,transform] duration-120 border-b border-[var(--border-subtle)]"
         >
           <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.8}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
@@ -64,7 +73,7 @@ export function NumberInput({
           tabIndex={-1}
           onClick={() => adjust(-1)}
           aria-label="Disminuir valor"
-          className="flex h-4 w-6 items-center justify-center rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] active:scale-90 transition"
+          className="flex-1 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] active:scale-90 transition-[background-color,color,transform] duration-120"
         >
           <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.8}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />

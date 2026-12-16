@@ -2,57 +2,100 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-app: #faf7f2;
+  /* Motion tokens (Emil Kowalski / Animate curves) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Light Theme — Warm Clinical Editorial */
+  --bg-app: #f7f3ec;
+  --bg-sidebar: #f0eae0;
   --bg-surface: #ffffff;
-  --bg-subtle: #f4efe8;
+  --bg-subtle: #f3ede4;
+  --bg-hover: #ebe3d6;
   --bg-input: #ffffff;
-  --border-subtle: #e7dfd5;
-  --border-strong: #d8cdc0;
-  --text-main: #24211f;
-  --text-secondary: #5c544e;
-  --text-muted: #8a8078;
-  --accent: #3d7a6c;
-  --accent-hover: #32665a;
-  --accent-soft: #e6f2ef;
-  --accent-text: #2a5d51;
-  --rose-soft: #fbeaec;
-  --rose-border: #f0c9ce;
-  --rose-text: #b84a5a;
-  --amber-soft: #fef5e7;
-  --amber-border: #f5dcb3;
-  --amber-text: #a5641b;
-  --sky-soft: #edf4fb;
-  --sky-border: #cde0f3;
-  --sky-text: #346894;
-  --shadow-card: 0 2px 10px -2px rgba(45, 36, 28, 0.06), 0 1px 3px rgba(45, 36, 28, 0.04);
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c544e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  --border-subtle: #e5ddd1;
+  --border-strong: #cfc4b4;
+  --border-focus: #2f6f62;
+
+  --text-main: #1f1c19;
+  --text-secondary: #534b44;
+  --text-muted: #7b7168;
+
+  --accent: #2f6f62;
+  --accent-hover: #245a4f;
+  --accent-soft: #e2f1ed;
+  --accent-border: rgba(47, 111, 98, 0.28);
+  --accent-text: #1f554a;
+  --accent-ring: rgba(47, 111, 98, 0.18);
+
+  --rose-soft: #fcecef;
+  --rose-border: #efc1c9;
+  --rose-text: #b4354a;
+
+  --amber-soft: #fef4e2;
+  --amber-border: #f2d49b;
+  --amber-text: #9d5b13;
+
+  --sky-soft: #e9f2fb;
+  --sky-border: #c1daf2;
+  --sky-text: #275a86;
+
+  --shadow-xs: 0 1px 2px rgba(34, 27, 20, 0.05);
+  --shadow-card: 0 1px 2px rgba(34, 27, 20, 0.04), 0 8px 24px -14px rgba(34, 27, 20, 0.12);
+  --shadow-card-hover: 0 2px 6px rgba(34, 27, 20, 0.06), 0 14px 28px -16px rgba(34, 27, 20, 0.16);
+  --shadow-popover: 0 12px 32px -8px rgba(34, 27, 20, 0.16), 0 2px 8px -2px rgba(34, 27, 20, 0.08);
+  --shadow-btn-primary: 0 1px 2px rgba(24, 58, 51, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-input: inset 0 1px 2px rgba(34, 27, 20, 0.04);
+
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23534b44' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .dark {
-  --bg-app: #020617;
-  --bg-surface: #0f172a;
-  --bg-subtle: #1e293b;
-  --bg-input: #020617;
-  --border-subtle: #1e293b;
-  --border-strong: #334155;
+  /* Dark Theme — Deep Obsidian Studio */
+  --bg-app: #0b0f14;
+  --bg-sidebar: #0f151d;
+  --bg-surface: #141c26;
+  --bg-subtle: #1a2431;
+  --bg-hover: #212e3e;
+  --bg-input: #0e141c;
+
+  --border-subtle: #222e3d;
+  --border-strong: #324256;
+  --border-focus: #10b981;
+
   --text-main: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --accent: #059669;
+  --text-secondary: #c7d2df;
+  --text-muted: #8b9bb0;
+
+  --accent: #0d9468;
   --accent-hover: #10b981;
   --accent-soft: rgba(16, 185, 129, 0.14);
-  --accent-text: #34d399;
-  --rose-soft: rgba(244, 63, 94, 0.14);
-  --rose-border: rgba(244, 63, 94, 0.32);
+  --accent-border: rgba(52, 211, 153, 0.28);
+  --accent-text: #4ade9f;
+  --accent-ring: rgba(16, 185, 129, 0.24);
+
+  --rose-soft: rgba(244, 63, 94, 0.13);
+  --rose-border: rgba(244, 63, 94, 0.3);
   --rose-text: #fda4af;
+
   --amber-soft: rgba(245, 158, 11, 0.14);
-  --amber-border: rgba(245, 158, 11, 0.32);
+  --amber-border: rgba(245, 158, 11, 0.3);
   --amber-text: #fcd34d;
-  --sky-soft: rgba(14, 165, 233, 0.14);
-  --sky-border: rgba(14, 165, 233, 0.32);
+
+  --sky-soft: rgba(56, 189, 248, 0.13);
+  --sky-border: rgba(56, 189, 248, 0.3);
   --sky-text: #7dd3fc;
-  --shadow-card: 0 4px 16px -4px rgba(0, 0, 0, 0.45);
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 14px 32px -12px rgba(0, 0, 0, 0.72);
+  --shadow-popover: 0 18px 40px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  --shadow-btn-primary: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --shadow-input: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 html {
@@ -61,14 +104,52 @@ html {
   overscroll-behavior: none;
   background-color: var(--bg-app);
   color: var(--text-main);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 body {
   overscroll-behavior: none;
   background-color: var(--bg-app);
   color: var(--text-main);
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  transition: background-color 180ms ease, color 180ms ease;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--accent);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.font-mono,
+code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined custom scrollbar for desktop */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-muted);
+  }
 }
 
 @media (pointer: coarse) {
@@ -123,38 +204,17 @@ select {
   -moz-appearance: none;
   background-image: var(--select-arrow);
   background-repeat: no-repeat;
-  background-position: right 0.8rem center;
+  background-position: right 0.75rem center;
   background-size: 1rem 1rem;
   padding-right: 2.35rem !important;
 }
 
-/* Clean date / time / month calendar pickers matching active Light/Dark theme */
-input[type="date"],
-input[type="time"],
-input[type="month"] {
-  color-scheme: light;
-}
-
-.dark input[type="date"],
-.dark input[type="time"],
-.dark input[type="month"] {
-  color-scheme: dark;
-}
-
-input[type="date"]::-webkit-calendar-picker-indicator,
-input[type="time"]::-webkit-calendar-picker-indicator,
-input[type="month"]::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.72;
-  border-radius: 6px;
-  padding: 2px;
-  transition: opacity 140ms ease;
-}
-
-input[type="date"]::-webkit-calendar-picker-indicator:hover,
-input[type="time"]::-webkit-calendar-picker-indicator:hover,
-input[type="month"]::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
+/* Accessible focus-visible ring across all interactive controls */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .safe-pt {
@@ -168,79 +228,36 @@ input[type="month"]::-webkit-calendar-picker-indicator:hover {
 .sheet-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
 }
 
-.sheet-scroll::-webkit-scrollbar {
-  width: 6px;
-}
+/* =========================================================
+   Semantic UI Primitives — Framing, Elevation & Tactile Feel
+   ========================================================= */
 
-.sheet-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sheet-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--border-strong);
-  border-radius: 9999px;
-}
-
-@keyframes modal-backdrop-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes modal-panel-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.modal-backdrop-enter {
-  animation: modal-backdrop-in 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-
-.modal-panel-enter {
-  transform-origin: center;
-  animation: modal-panel-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-
-.modal-frame {
-  background-color: var(--bg-surface);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--border-strong) 85%, transparent),
-    0 24px 64px -16px rgba(24, 20, 16, 0.24),
-    0 8px 20px -8px rgba(24, 20, 16, 0.12);
-}
-
-.dark .modal-frame {
-  box-shadow:
-    0 0 0 1px rgba(148, 163, 184, 0.18),
-    0 28px 72px -12px rgba(0, 0, 0, 0.78),
-    0 10px 24px -8px rgba(0, 0, 0, 0.5);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-backdrop-enter,
-  .modal-panel-enter {
-    animation: none;
-  }
-}
-
-/* Reusable semantic UI primitives */
 .ui-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
+  transition: border-color 180ms ease, box-shadow 200ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.ui-card-interactive {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  transition: border-color 180ms ease, box-shadow 200ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.ui-card-interactive:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-card-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-1px);
+  }
 }
 
 .ui-well {
@@ -252,48 +269,277 @@ input[type="month"]::-webkit-calendar-picker-indicator:hover {
   background-color: var(--bg-input);
   border: 1px solid var(--border-strong);
   color: var(--text-main);
-  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  box-shadow: var(--shadow-input);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
 .ui-input::placeholder {
   color: var(--text-muted);
 }
 
-.ui-input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .ui-input:hover:not(:focus):not(:disabled) {
+    border-color: color-mix(in srgb, var(--border-strong) 65%, var(--text-secondary));
+  }
 }
 
+.ui-input:focus,
+.ui-input-group:focus-within {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.ui-input-group {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  color: var(--text-main);
+  box-shadow: var(--shadow-input);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+/* Primary Button */
 .ui-btn-primary {
   background-color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 85%, #000);
   color: #ffffff;
-  transition: background-color 140ms ease, transform 100ms ease, opacity 140ms ease;
+  box-shadow: var(--shadow-btn-primary);
+  transition: background-color 150ms ease, transform 140ms var(--ease-out), box-shadow 160ms ease, opacity 150ms ease;
 }
 
-.ui-btn-primary:hover {
-  background-color: var(--accent-hover);
+.ui-btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .ui-btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+}
+
+/* Secondary Framed Button */
 .ui-btn-secondary {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-strong);
   color: var(--text-secondary);
-  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease;
+  box-shadow: var(--shadow-xs);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
 }
 
-.ui-btn-secondary:hover {
-  background-color: var(--bg-subtle);
-  color: var(--text-main);
+.ui-btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .ui-btn-secondary:hover:not(:disabled) {
+    background-color: var(--bg-subtle);
+    color: var(--text-main);
+  }
+}
+
+/* Soft Tinted Accent Button */
 .ui-btn-soft {
   background-color: var(--accent-soft);
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border: 1px solid var(--accent-border);
   color: var(--accent-text);
-  transition: background-color 140ms ease, transform 100ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--ease-out), opacity 150ms ease;
 }
 
-.ui-btn-soft:hover {
-  filter: brightness(0.97);
+.ui-btn-soft:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-btn-soft:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--accent-soft) 75%, var(--accent) 14%);
+  }
+}
+
+/* Danger Framed Button */
+.ui-btn-danger {
+  background-color: var(--rose-soft);
+  border: 1px solid var(--rose-border);
+  color: var(--rose-text);
+  transition: background-color 150ms ease, transform 140ms var(--ease-out), opacity 150ms ease;
+}
+
+.ui-btn-danger:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-btn-danger:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--rose-soft) 72%, var(--rose-text) 14%);
+  }
+}
+
+/* Segmented Control Container */
+.ui-segmented {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  padding: 3px;
+}
+
+/* =========================================================
+   Purposeful Animations (GPU-only: transform & opacity)
+   ========================================================= */
+
+/* Modal Frame — crisp outer border + layered depth so content never bleeds */
+.ui-modal-frame {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--border-subtle) 70%, transparent),
+    0 24px 60px -16px rgba(24, 18, 12, 0.28),
+    0 8px 20px -8px rgba(24, 18, 12, 0.14);
+}
+
+.dark .ui-modal-frame {
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 28px 70px -14px rgba(0, 0, 0, 0.8),
+    0 8px 24px -8px rgba(0, 0, 0, 0.6);
+}
+
+/* Popover entrance — origin-aware from trigger */
+.ui-popover {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-popover);
+  transform-origin: top left;
+  animation: ui-popover-in 180ms var(--ease-out) both;
+}
+
+.ui-popover-right {
+  transform-origin: top right;
+}
+
+@keyframes ui-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Modal / Bottom Sheet entrance */
+.ui-backdrop {
+  animation: ui-fade-in 180ms ease-out both;
+}
+
+.ui-sheet {
+  animation: ui-sheet-up 240ms var(--ease-drawer) both;
+}
+
+@media (min-width: 640px) {
+  .ui-sheet {
+    animation: ui-modal-in 210ms var(--ease-out) both;
+  }
+}
+
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ui-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Subtle section / list entry */
+.ui-view-enter {
+  animation: ui-view-in 220ms var(--ease-out) both;
+}
+
+@keyframes ui-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ui-list-item {
+  animation: ui-list-in 220ms var(--ease-out) both;
+}
+
+@keyframes ui-list-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Skeleton shimmer */
+.ui-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-subtle) 0%,
+    var(--bg-hover) 50%,
+    var(--bg-subtle) 100%
+  );
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ui-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Reduced motion: keep gentle opacity, remove movement */
+@media (prefers-reduced-motion: reduce) {
+  .ui-popover,
+  .ui-sheet,
+  .ui-view-enter,
+  .ui-list-item {
+    animation: ui-fade-in 150ms ease both;
+  }
+  .ui-skeleton {
+    animation: none;
+  }
+  .ui-btn-primary:active,
+  .ui-btn-secondary:active,
+  .ui-btn-soft:active,
+  .ui-btn-danger:active,
+  .ui-card-interactive:active {
+    transform: none;
+  }
 }

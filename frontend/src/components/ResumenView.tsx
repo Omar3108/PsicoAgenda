@@ -8,7 +8,7 @@ import {
   formatUsd,
   METODO_PAGO_LABEL,
 } from '../lib/format'
-import type { ResumenReporte } from '../types/clinica'
+import type { EstadoSesion, ResumenReporte } from '../types/clinica'
 import { DatePicker } from './DatePicker'
 import { MonthPicker } from './MonthPicker'
 
@@ -33,6 +33,19 @@ function monthToRange(monthStr: string): { desde: string; hasta: string } {
   return {
     desde: `${yStr}-${mStr}-01`,
     hasta: `${yStr}-${mStr}-${String(lastDay).padStart(2, '0')}`,
+  }
+}
+
+function sesionBarColor(estado: EstadoSesion): string {
+  switch (estado) {
+    case 'REALIZADA':
+      return 'bg-[var(--accent)]'
+    case 'PROGRAMADA':
+      return 'bg-[var(--sky-text)]'
+    case 'INASISTENCIA':
+      return 'bg-[var(--rose-text)]'
+    case 'CANCELADA_A_TIEMPO':
+      return 'bg-[var(--text-muted)]'
   }
 }
 
@@ -115,8 +128,10 @@ export function ResumenView() {
       {/* Encabezado y botones de exportación */}
       <div className="flex flex-wrap items-start justify-between gap-3 select-none">
         <div>
-          <h1 className="text-xl font-bold text-[var(--text-main)]">Resumen y Reportes</h1>
-          <p className="text-xs text-[var(--text-muted)]">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-main)]">
+            Resumen y Reportes
+          </h1>
+          <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">
             Cuadros contables filtrables por mes o rango de fechas, exportables a Excel y PDF.
           </p>
         </div>
@@ -126,24 +141,38 @@ export function ResumenView() {
             type="button"
             disabled={!resumen || exporting !== null}
             onClick={() => void handleExportExcel()}
-            className="ui-btn-soft rounded-xl px-3.5 py-2 text-xs font-semibold active:scale-95 disabled:opacity-50"
+            className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold disabled:opacity-50"
           >
-            {exporting === 'excel' ? 'Generando...' : 'Exportar Excel (.xlsx)'}
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            <span>{exporting === 'excel' ? 'Generando...' : 'Excel (.xlsx)'}</span>
           </button>
           <button
             type="button"
             disabled={!resumen || exporting !== null}
             onClick={() => void handleExportPdf()}
-            className="ui-btn-primary rounded-xl px-3.5 py-2 text-xs font-semibold active:scale-95 disabled:opacity-50"
+            className="ui-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-50"
           >
-            {exporting === 'pdf' ? 'Generando...' : 'Cierre PDF (.pdf)'}
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+              />
+            </svg>
+            <span>{exporting === 'pdf' ? 'Generando...' : 'Cierre PDF'}</span>
           </button>
         </div>
       </div>
 
       {/* Selector de período */}
-      <section className="ui-card rounded-2xl p-4 flex flex-wrap items-end gap-3">
-        <div className="ui-well inline-flex rounded-xl p-1">
+      <section className="ui-card rounded-2xl p-4 flex flex-wrap items-end gap-3.5">
+        <div className="ui-segmented inline-flex rounded-xl">
           <button
             type="button"
             onClick={() => {
@@ -152,9 +181,9 @@ export function ResumenView() {
               setDesde(range.desde)
               setHasta(range.hasta)
             }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-95 ${
               modoRango === 'mes'
-                ? 'bg-[var(--accent)] text-white shadow-xs'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-[var(--shadow-xs)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
             }`}
           >
@@ -163,9 +192,9 @@ export function ResumenView() {
           <button
             type="button"
             onClick={() => setModoRango('personalizado')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-95 ${
               modoRango === 'personalizado'
-                ? 'bg-[var(--accent)] text-white shadow-xs'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-[var(--shadow-xs)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
             }`}
           >
@@ -175,21 +204,21 @@ export function ResumenView() {
 
         {modoRango === 'mes' ? (
           <div>
-            <label htmlFor="res-mes" className="block text-[11px] text-[var(--text-muted)] mb-1">
+            <label htmlFor="res-mes" className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
               Mes
             </label>
             <MonthPicker id="res-mes" value={mes} onChange={handleMonthChange} />
           </div>
         ) : (
           <>
-            <div className="min-w-40">
-              <label htmlFor="res-desde" className="block text-[11px] text-[var(--text-muted)] mb-1">
+            <div className="min-w-44">
+              <label htmlFor="res-desde" className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
                 Desde
               </label>
               <DatePicker id="res-desde" value={desde} onChange={setDesde} />
             </div>
-            <div className="min-w-40">
-              <label htmlFor="res-hasta" className="block text-[11px] text-[var(--text-muted)] mb-1">
+            <div className="min-w-44">
+              <label htmlFor="res-hasta" className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
                 Hasta
               </label>
               <DatePicker id="res-hasta" value={hasta} onChange={setHasta} />
@@ -199,52 +228,79 @@ export function ResumenView() {
       </section>
 
       {error && (
-        <div className="rounded-xl border border-[var(--rose-border)] bg-[var(--rose-soft)] px-4 py-3 text-xs text-[var(--rose-text)]">
+        <div className="rounded-xl border border-[var(--rose-border)] bg-[var(--rose-soft)] px-4 py-3 text-xs font-medium text-[var(--rose-text)]">
           {error}
         </div>
       )}
 
       {loading || !resumen ? (
-        <div className="ui-card rounded-2xl p-8 text-center text-xs text-[var(--text-muted)]">
-          Calculando métricas...
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="ui-card rounded-2xl p-4 space-y-2.5">
+                <div className="ui-skeleton h-3 w-1/2 rounded-md" />
+                <div className="ui-skeleton h-7 w-2/3 rounded-md" />
+                <div className="ui-skeleton h-3 w-3/4 rounded-md" />
+              </div>
+            ))}
+          </div>
+          <div className="ui-card rounded-2xl p-6 space-y-3">
+            <div className="ui-skeleton h-4 w-1/3 rounded-md" />
+            <div className="ui-skeleton h-28 w-full rounded-xl" />
+          </div>
         </div>
       ) : (
         <>
           {/* KPIs */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="ui-card rounded-2xl p-4">
-              <p className="text-[11px] text-[var(--text-muted)]">Facturado (período)</p>
-              <p className="mt-1 text-xl font-bold text-[var(--text-main)]">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="ui-card rounded-2xl p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold text-[var(--text-muted)]">Facturado</p>
+                <span className="h-2 w-2 rounded-full bg-[var(--text-secondary)]" />
+              </div>
+              <p className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums text-[var(--text-main)]">
                 {formatUsd(resumen.kpis.totalFacturadoPeriodoUsd)}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                {resumen.kpis.totalSesionesPeriodo} sesiones totales
+              <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
+                {resumen.kpis.totalSesionesPeriodo} sesiones en el período
               </p>
             </div>
-            <div className="ui-card rounded-2xl p-4">
-              <p className="text-[11px] text-[var(--text-muted)]">Cobrado (período)</p>
-              <p className="mt-1 text-xl font-bold text-[var(--accent-text)]">
+
+            <div className="ui-card rounded-2xl p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold text-[var(--text-muted)]">Cobrado</p>
+                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+              </div>
+              <p className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums text-[var(--accent-text)]">
                 {formatUsd(resumen.kpis.totalCobradoPeriodoUsd)}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                 {resumen.kpis.totalPagosPeriodo} pagos registrados
               </p>
             </div>
-            <div className="ui-card rounded-2xl p-4">
-              <p className="text-[11px] text-[var(--text-muted)]">Por cobrar (acumulado)</p>
-              <p className="mt-1 text-xl font-bold text-[var(--rose-text)]">
+
+            <div className="ui-card rounded-2xl p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold text-[var(--text-muted)]">Por cobrar</p>
+                <span className="h-2 w-2 rounded-full bg-[var(--rose-text)]" />
+              </div>
+              <p className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums text-[var(--rose-text)]">
                 {formatUsd(resumen.kpis.totalSaldoPendienteAcumuladoUsd)}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                 {resumen.kpis.pacientesConDeuda} con saldo pendiente
               </p>
             </div>
-            <div className="ui-card rounded-2xl p-4">
-              <p className="text-[11px] text-[var(--text-muted)]">Saldo a favor (acum.)</p>
-              <p className="mt-1 text-xl font-bold text-[var(--sky-text)]">
+
+            <div className="ui-card rounded-2xl p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold text-[var(--text-muted)]">Saldo a favor</p>
+                <span className="h-2 w-2 rounded-full bg-[var(--sky-text)]" />
+              </div>
+              <p className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums text-[var(--sky-text)]">
                 {formatUsd(resumen.kpis.totalSaldoAFavorAcumuladoUsd)}
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                 {resumen.kpis.pacientesActivos} pacientes activos
               </p>
             </div>
@@ -252,23 +308,25 @@ export function ResumenView() {
 
           {/* Cuadro 2 y Cuadro 3 */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <section className="ui-card rounded-2xl p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[var(--text-main)]">Distribución de Sesiones</h2>
-              <div className="space-y-3">
+            <section className="ui-card rounded-2xl p-5 space-y-4">
+              <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-main)]">
+                Distribución de Sesiones
+              </h2>
+              <div className="space-y-3.5">
                 {resumen.distribucionSesiones.map((row) => (
-                  <div key={row.estado} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-[var(--text-main)]">
+                  <div key={row.estado} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[var(--text-main)]">
                         {ESTADO_SESION_LABEL[row.estado]}
                       </span>
-                      <span className="text-[var(--text-muted)]">
+                      <span className="text-[var(--text-muted)] tabular-nums">
                         <strong className="text-[var(--text-main)]">{row.cantidad}</strong> (
                         {row.porcentaje.toFixed(1)}%) · {formatUsd(row.montoFacturadoUsd)}
                       </span>
                     </div>
                     <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[var(--accent)] transition-all"
+                        className={`h-full rounded-full transition-[width] duration-300 ${sesionBarColor(row.estado)}`}
                         style={{ width: `${Math.min(100, row.porcentaje)}%` }}
                       />
                     </div>
@@ -277,16 +335,18 @@ export function ResumenView() {
               </div>
             </section>
 
-            <section className="ui-card rounded-2xl p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[var(--text-main)]">Cobros por Método de Pago</h2>
-              <div className="space-y-3">
+            <section className="ui-card rounded-2xl p-5 space-y-4">
+              <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-main)]">
+                Cobros por Método de Pago
+              </h2>
+              <div className="space-y-3.5">
                 {resumen.cobrosPorMetodo.map((row) => (
-                  <div key={row.metodoPago} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-[var(--text-main)]">
+                  <div key={row.metodoPago} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[var(--text-main)]">
                         {METODO_PAGO_LABEL[row.metodoPago]}
                       </span>
-                      <span className="text-[var(--text-muted)]">
+                      <span className="text-[var(--text-muted)] tabular-nums">
                         <strong className="text-[var(--accent-text)]">{formatUsd(row.totalUsd)}</strong> (
                         {row.cantidadPagos} {row.cantidadPagos === 1 ? 'pago' : 'pagos'} ·{' '}
                         {row.porcentaje.toFixed(1)}%)
@@ -294,7 +354,7 @@ export function ResumenView() {
                     </div>
                     <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[var(--sky-text)] transition-all"
+                        className="h-full rounded-full bg-[var(--sky-text)] transition-[width] duration-300"
                         style={{ width: `${Math.min(100, row.porcentaje)}%` }}
                       />
                     </div>
@@ -305,49 +365,61 @@ export function ResumenView() {
           </div>
 
           {/* Cuadro 1: Estado de Cuentas por Paciente */}
-          <section className="ui-card rounded-2xl p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[var(--text-main)]">
-              Estado de Cuentas por Paciente ({resumen.cuentasPorPaciente.length})
-            </h2>
+          <section className="ui-card rounded-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
+              <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-main)]">
+                Estado de Cuentas por Paciente
+              </h2>
+              <span className="rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                {resumen.cuentasPorPaciente.length}
+              </span>
+            </div>
 
             {resumen.cuentasPorPaciente.length === 0 ? (
-              <p className="py-4 text-xs text-[var(--text-muted)]">Aún no hay pacientes registrados.</p>
+              <p className="p-6 text-center text-xs text-[var(--text-muted)]">
+                Aún no hay pacientes registrados.
+              </p>
             ) : (
-              <div className="overflow-x-auto -mx-2 px-2">
+              <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
-                      <th className="py-2 pr-3 font-medium">Paciente</th>
-                      <th className="py-2 px-2 font-medium text-right">Ses.</th>
-                      <th className="py-2 px-2 font-medium text-right">Fact. Per.</th>
-                      <th className="py-2 px-2 font-medium text-right">Cob. Per.</th>
-                      <th className="py-2 px-2 font-medium text-right">Saldo Acum.</th>
-                      <th className="py-2 pl-2 font-medium text-right">Estado</th>
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                      <th className="py-2.5 pl-5 pr-3 font-semibold">Paciente</th>
+                      <th className="py-2.5 px-2.5 font-semibold text-right">Ses.</th>
+                      <th className="py-2.5 px-2.5 font-semibold text-right">Facturado</th>
+                      <th className="py-2.5 px-2.5 font-semibold text-right">Cobrado</th>
+                      <th className="py-2.5 px-2.5 font-semibold text-right">Saldo Acum.</th>
+                      <th className="py-2.5 pl-2.5 pr-5 font-semibold text-right">Estado</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
                     {resumen.cuentasPorPaciente.map((row) => (
-                      <tr key={row.pacienteId} className="text-[var(--text-secondary)]">
-                        <td className="py-2.5 pr-3">
-                          <span className="font-mono text-[10px] text-[var(--text-muted)] mr-1.5">
+                      <tr
+                        key={row.pacienteId}
+                        className="text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]/40"
+                      >
+                        <td className="py-3 pl-5 pr-3">
+                          <span className="rounded-md bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-secondary)] mr-2">
                             {row.codigo}
                           </span>
-                          <span className="font-medium text-[var(--text-main)]">
+                          <span className="font-semibold text-[var(--text-main)] select-text">
                             {row.nombreCompleto}
                           </span>
                           <span className="ml-1.5 text-[10px] text-[var(--text-muted)]">
-                            ({ESTADO_PACIENTE_LABEL[row.estadoClinico]})
+                            · {ESTADO_PACIENTE_LABEL[row.estadoClinico]}
                           </span>
                         </td>
-                        <td className="py-2.5 px-2 text-right">{row.sesionesFacturablesPeriodo}</td>
-                        <td className="py-2.5 px-2 text-right">
+                        <td className="py-3 px-2.5 text-right tabular-nums">
+                          {row.sesionesFacturablesPeriodo}
+                        </td>
+                        <td className="py-3 px-2.5 text-right tabular-nums">
                           {formatUsd(row.facturadoPeriodoUsd)}
                         </td>
-                        <td className="py-2.5 px-2 text-right text-[var(--accent-text)] font-medium">
+                        <td className="py-3 px-2.5 text-right tabular-nums text-[var(--accent-text)] font-semibold">
                           {formatUsd(row.cobradoPeriodoUsd)}
                         </td>
                         <td
-                          className={`py-2.5 px-2 text-right font-semibold ${
+                          className={`py-3 px-2.5 text-right tabular-nums font-bold ${
                             row.saldoPendienteUsd > 0
                               ? 'text-[var(--rose-text)]'
                               : 'text-[var(--accent-text)]'
@@ -357,12 +429,12 @@ export function ResumenView() {
                             ? `A favor ${formatUsd(Math.abs(row.saldoPendienteUsd))}`
                             : formatUsd(row.saldoPendienteUsd)}
                         </td>
-                        <td className="py-2.5 pl-2 text-right">
+                        <td className="py-3 pl-2.5 pr-5 text-right">
                           <span
-                            className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                               row.estadoCuenta === 'PENDIENTE'
                                 ? 'border-[var(--rose-border)] bg-[var(--rose-soft)] text-[var(--rose-text)]'
-                                : 'border-[var(--accent)]/25 bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                                : 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                             }`}
                           >
                             {row.estadoCuenta === 'PENDIENTE' ? 'Pendiente' : 'Al Día'}
