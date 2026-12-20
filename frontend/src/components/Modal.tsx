@@ -58,16 +58,21 @@ export function Modal({
 
   return createPortal(
     <div
-      className={`ui-backdrop fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[3px] p-3 sm:p-6`}
+      className={`ui-backdrop fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[4px] p-2.5 sm:p-6`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel ?? title ?? 'Ventana modal'}
     >
       <div
-        className={`ui-modal-frame ui-sheet w-full ${SIZE_CLASSES[size]} rounded-2xl sm:rounded-3xl max-h-[88dvh] flex flex-col overflow-hidden`}
+        className={`ui-modal-frame ui-sheet w-full ${SIZE_CLASSES[size]} rounded-[22px] sm:rounded-[26px] max-h-[90dvh] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile sheet handle cue */}
+        <div aria-hidden="true" className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-[var(--bg-surface)]">
+          <span className="h-1 w-9 rounded-full bg-[var(--border-strong)]/80" />
+        </div>
+
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 sm:px-6 py-4 shrink-0">
           {headerContent ? (
@@ -75,7 +80,7 @@ export function Modal({
           ) : (
             <div className="min-w-0">
               {title && (
-                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-main)] leading-snug">
+                <h2 className="text-base sm:text-lg font-extrabold tracking-[-0.015em] text-[var(--text-main)] leading-snug">
                   {title}
                 </h2>
               )}
@@ -93,7 +98,7 @@ export function Modal({
             className="ui-btn-secondary flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)]"
             aria-label="Cerrar"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+            <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -106,7 +111,7 @@ export function Modal({
 
         {/* Fixed Footer */}
         {footer && (
-          <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 px-5 sm:px-6 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))]">
+          <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 px-5 sm:px-6 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))]">
             {footer}
           </div>
         )}

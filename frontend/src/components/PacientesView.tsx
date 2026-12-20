@@ -175,7 +175,7 @@ function PacienteFormModal({ editing, onClose, onSaved }: PacienteModalProps) {
             disabled={saving}
             className="ui-btn-primary flex-1 sm:flex-none sm:min-w-36 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
           >
-            {saving ? 'Guardando...' : editing ? 'Guardar cambios' : 'Crear paciente'}
+            {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear paciente'}
           </button>
         </div>
       }
@@ -187,11 +187,13 @@ function PacienteFormModal({ editing, onClose, onSaved }: PacienteModalProps) {
           </label>
           <input
             id="pac-nombre"
+            name="nombreCompleto"
             type="text"
             required
+            autoComplete="off"
             value={nombreCompleto}
             onChange={(e) => setNombreCompleto(e.target.value)}
-            placeholder="Ej. Ana Gabriela Morales"
+            placeholder="Ej. Ana Gabriela Morales…"
             className="ui-input w-full rounded-xl px-3.5 py-2.5 text-sm font-medium"
           />
         </div>
@@ -264,7 +266,7 @@ function PacienteFormModal({ editing, onClose, onSaved }: PacienteModalProps) {
             rows={3}
             value={notas}
             onChange={(e) => setNotas(e.target.value)}
-            placeholder="Horario habitual, modalidad, observaciones..."
+            placeholder="Horario habitual, modalidad, observaciones…"
             className="ui-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           />
         </div>
@@ -347,6 +349,26 @@ export function PacientesView() {
     return () => clearTimeout(timer)
   }, [cargarPacientes])
 
+  const portfolioStats = useMemo(() => {
+    let activos = 0
+    let alDia = 0
+    let conDeuda = 0
+    let deudaTotalUsd = 0
+    let enPausaOAlta = 0
+    for (const p of pacientes) {
+      if (p.estado === 'ACTIVO') activos += 1
+      else enPausaOAlta += 1
+
+      if (p.saldoPendienteUsd > 0) {
+        conDeuda += 1
+        deudaTotalUsd += p.saldoPendienteUsd
+      } else {
+        alDia += 1
+      }
+    }
+    return { activos, alDia, conDeuda, deudaTotalUsd, enPausaOAlta }
+  }, [pacientes])
+
   const abrirDetalle = useCallback(async (id: number, resetTab = false) => {
     setDetalleModalOpen(true)
     if (resetTab) {
@@ -384,13 +406,19 @@ export function PacientesView() {
     }
   }
 
+  const hayFiltrosActivos = Boolean(search.trim() || filtroEstado || filtroCuenta)
+
   return (
     <div className="space-y-5">
+      {/* Encabezado Ejecutivo */}
       <div className="flex flex-wrap items-start sm:items-center justify-between gap-3 select-none">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-main)]">Pacientes</h1>
-          <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] tabular-nums">
-            {pacientes.length} {pacientes.length === 1 ? 'paciente registrado' : 'pacientes registrados'}
+          <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-[-0.025em] text-[var(--text-main)]">
+            Pacientes
+          </h1>
+          <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-[var(--text-secondary)] tabular-nums">
+            {pacientes.length}{' '}
+            {pacientes.length === 1 ? 'expediente en vista actual' : 'expedientes en vista actual'}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -399,7 +427,7 @@ export function PacientesView() {
             onClick={() => setShowImport(true)}
             className="ui-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
           >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -414,9 +442,9 @@ export function PacientesView() {
               setEditingPaciente(null)
               setShowForm(true)
             }}
-            className="ui-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
+            className="ui-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-[13px] font-semibold"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.3}>
+            <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.3}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
             <span>Nuevo paciente</span>
@@ -424,10 +452,58 @@ export function PacientesView() {
         </div>
       </div>
 
-      {/* Buscador y filtros */}
-      <div className="flex flex-col sm:flex-row gap-2.5">
+      {/* Franja Resumen de Cartera */}
+      {!loading && pacientes.length > 0 && (
+        <section
+          aria-label="Resumen de cartera"
+          className="ui-panel-hero grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[var(--border-subtle)] rounded-2xl overflow-hidden select-none"
+        >
+          <div className="p-4">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Pacientes activos</p>
+            <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums text-[var(--text-main)]">
+              {portfolioStats.activos}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">en seguimiento actual</p>
+          </div>
+
+          <div className="p-4">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Cuentas al día</p>
+            <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums text-[var(--accent-text)]">
+              {portfolioStats.alDia}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">sin deuda pendiente</p>
+          </div>
+
+          <div className="p-4">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Saldo por cobrar</p>
+            <p
+              className={`mt-1 text-2xl font-extrabold tracking-tight tabular-nums ${
+                portfolioStats.deudaTotalUsd > 0 ? 'text-[var(--rose-text)]' : 'text-[var(--text-main)]'
+              }`}
+            >
+              {formatUsd(portfolioStats.deudaTotalUsd)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+              {portfolioStats.conDeuda}{' '}
+              {portfolioStats.conDeuda === 1 ? 'paciente pendiente' : 'pacientes pendientes'}
+            </p>
+          </div>
+
+          <div className="p-4">
+            <p className="text-[11px] font-semibold text-[var(--text-muted)]">En pausa / Alta</p>
+            <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums text-[var(--text-secondary)]">
+              {portfolioStats.enPausaOAlta}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">historial conservado</p>
+          </div>
+        </section>
+      )}
+
+      {/* Barra Unificada de Búsqueda y Filtros */}
+      <div className="ui-card rounded-2xl p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <div className="ui-input-group flex-1 flex items-center rounded-xl px-3">
           <svg
+            aria-hidden="true"
             className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
             fill="none"
             viewBox="0 0 24 24"
@@ -438,12 +514,14 @@ export function PacientesView() {
           </svg>
           <input
             type="search"
+            name="buscarPaciente"
+            aria-label="Buscar paciente por nombre, código o teléfono"
             inputMode="search"
             enterKeyHint="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre, código (PAC-001) o teléfono..."
-            className="w-full min-w-0 bg-transparent px-2.5 py-2.5 text-sm text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            placeholder="Buscar por nombre, código (PAC-001) o teléfono…"
+            className="w-full min-w-0 bg-transparent px-2.5 py-2 text-sm text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           {search && (
             <button
@@ -457,7 +535,7 @@ export function PacientesView() {
           )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
           <SelectField
             ariaLabel="Filtrar por estado clínico"
             value={filtroEstado}
@@ -478,11 +556,28 @@ export function PacientesView() {
             align="right"
             className="flex-1 sm:w-38"
           />
+
+          {hayFiltrosActivos && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setFiltroEstado('')
+                setFiltroCuenta('')
+              }}
+              className="ui-btn-soft rounded-xl px-3 py-2 text-xs font-semibold shrink-0"
+            >
+              Limpiar
+            </button>
+          )}
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[var(--rose-border)] bg-[var(--rose-soft)] px-4 py-3 text-xs font-medium text-[var(--rose-text)]">
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--rose-border)] bg-[var(--rose-soft)] px-4 py-3 text-xs font-medium text-[var(--rose-text)]"
+        >
           {error}
         </div>
       )}
@@ -490,22 +585,22 @@ export function PacientesView() {
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="ui-card rounded-2xl p-4 space-y-3">
+            <div key={i} className="ui-card rounded-2xl p-4 sm:p-5 space-y-3.5">
               <div className="flex items-center gap-3">
-                <div className="ui-skeleton h-10 w-10 rounded-xl" />
+                <div className="ui-skeleton h-11 w-11 rounded-2xl" />
                 <div className="space-y-2 flex-1">
                   <div className="ui-skeleton h-4 w-2/3 rounded-md" />
                   <div className="ui-skeleton h-3 w-1/2 rounded-md" />
                 </div>
               </div>
-              <div className="ui-skeleton h-8 w-full rounded-xl" />
+              <div className="ui-skeleton h-10 w-full rounded-xl" />
             </div>
           ))}
         </div>
       ) : pacientes.length === 0 ? (
-        <div className="ui-card rounded-2xl p-9 text-center flex flex-col items-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+        <div className="ui-card rounded-2xl p-10 text-center flex flex-col items-center">
+          <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-[var(--accent-soft)]/70 border border-[var(--accent-border)] text-[var(--accent-text)]">
+            <svg aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -513,19 +608,29 @@ export function PacientesView() {
               />
             </svg>
           </div>
-          <p className="mt-3.5 text-sm font-bold text-[var(--text-main)]">No hay pacientes que coincidan</p>
-          <p className="mt-1 max-w-xs text-xs text-[var(--text-muted)]">
-            Registra tu primer paciente para comenzar a agendar citas.
+          <p className="mt-4 text-base font-extrabold tracking-tight text-[var(--text-main)]">
+            {hayFiltrosActivos ? 'Sin coincidencias para estos filtros' : 'Tu directorio está listo'}
+          </p>
+          <p className="mt-1 max-w-sm text-xs text-[var(--text-muted)] leading-relaxed">
+            {hayFiltrosActivos
+              ? 'Prueba ajustando el término de búsqueda o restableciendo los filtros activos.'
+              : 'Registra tu primer paciente o importa tu hoja actual desde Excel con saldos iniciales.'}
           </p>
           <button
             type="button"
             onClick={() => {
-              setEditingPaciente(null)
-              setShowForm(true)
+              if (hayFiltrosActivos) {
+                setSearch('')
+                setFiltroEstado('')
+                setFiltroCuenta('')
+              } else {
+                setEditingPaciente(null)
+                setShowForm(true)
+              }
             }}
-            className="ui-btn-soft mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+            className="ui-btn-primary mt-5 inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
           >
-            + Nuevo paciente
+            {hayFiltrosActivos ? 'Restablecer filtros' : '+ Registrar paciente'}
           </button>
         </div>
       ) : (
@@ -539,12 +644,12 @@ export function PacientesView() {
                 type="button"
                 onClick={() => void abrirDetalle(p.id, true)}
                 style={{ animationDelay: `${Math.min(idx, 5) * 35}ms` }}
-                className="ui-card-interactive ui-list-item group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5"
+                className="ui-card-interactive ui-list-item group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-start gap-3.5 min-w-0">
                     <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-xs font-extrabold ${clinicalBadgeClass(p.estado)}`}
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-xs font-extrabold tracking-tight ${clinicalBadgeClass(p.estado)}`}
                     >
                       {getInitials(p.nombreCompleto)}
                     </span>
@@ -560,34 +665,55 @@ export function PacientesView() {
                           {ESTADO_PACIENTE_LABEL[p.estado]}
                         </span>
                       </div>
-                      <h2 className="mt-1.5 text-[15px] font-bold tracking-tight text-[var(--text-main)] truncate">
+                      <h2 className="mt-1.5 text-[15.5px] font-extrabold tracking-[-0.015em] text-[var(--text-main)] truncate">
                         {p.nombreCompleto}
                       </h2>
                       <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums truncate">
-                        Tarifa {formatUsd(p.tarifaUsd)}
-                        {p.telefono ? ` · ${p.telefono}` : ''}
+                        {p.telefono || 'Sin teléfono registrado'}
                       </p>
                     </div>
                   </div>
 
-                  <svg
-                    className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)]/70 text-[var(--text-muted)] group-hover:bg-[var(--accent-soft)] group-hover:text-[var(--accent-text)] transition-colors">
+                    <svg
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2.2}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </span>
                 </div>
 
-                <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs">
-                  <span className="font-medium text-[var(--text-muted)]">Cuenta corriente</span>
+                <div className="ui-well rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[var(--text-secondary)] tabular-nums">
+                    Tarifa:{' '}
+                    <strong className="font-bold text-[var(--text-main)]">
+                      {formatUsd(p.tarifaUsd)}
+                    </strong>
+                  </span>
+
                   <span
-                    className={`font-extrabold tabular-nums ${
-                      pendiente ? 'text-[var(--rose-text)]' : 'text-[var(--accent-text)]'
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                      pendiente
+                        ? 'border-[var(--rose-border)] bg-[var(--rose-soft)] text-[var(--rose-text)]'
+                        : aFavor
+                          ? 'border-[var(--sky-border)] bg-[var(--sky-soft)] text-[var(--sky-text)]'
+                          : 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                     }`}
                   >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        pendiente
+                          ? 'bg-[var(--rose-text)]'
+                          : aFavor
+                            ? 'bg-[var(--sky-text)]'
+                            : 'bg-[var(--accent)]'
+                      }`}
+                    />
                     {pendiente
                       ? `Debe ${formatUsd(p.saldoPendienteUsd)}`
                       : aFavor
@@ -601,7 +727,7 @@ export function PacientesView() {
         </div>
       )}
 
-      {/* Modal de ficha de paciente */}
+      {/* Modal de Ficha Clínica y Administrativa del Paciente */}
       <Modal
         open={detalleModalOpen}
         onClose={cerrarDetalle}
@@ -619,7 +745,7 @@ export function PacientesView() {
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--text-main)] leading-tight truncate select-text">
+                  <h2 className="text-lg sm:text-xl font-extrabold tracking-[-0.02em] text-[var(--text-main)] leading-tight truncate select-text">
                     {detalle.paciente.nombreCompleto}
                   </h2>
                   <span
@@ -671,7 +797,7 @@ export function PacientesView() {
                   }}
                   className="ui-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
                 >
-                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -685,7 +811,7 @@ export function PacientesView() {
                   onClick={() => void exportEstadoCuentaPacientePdf(detalle)}
                   className="rounded-xl border border-[var(--sky-border)] bg-[var(--sky-soft)] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--sky-text)] active:scale-[0.97] transition-[transform,opacity] duration-150"
                 >
-                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -704,7 +830,7 @@ export function PacientesView() {
                       rel="noopener noreferrer"
                       className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
                     >
-                      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -723,7 +849,7 @@ export function PacientesView() {
                   onClick={() => setShowCobroRapido(true)}
                   className="ui-btn-soft inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
                 >
-                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -737,7 +863,7 @@ export function PacientesView() {
                   onClick={() => setShowNuevaCita(true)}
                   className="ui-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
                 >
-                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                  <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                   </svg>
                   <span>Agendar cita</span>
@@ -764,33 +890,49 @@ export function PacientesView() {
               const tieneAFavor = p.saldoPendienteUsd < 0
               return (
                 <>
-                  {/* Franja unificada de cuenta corriente */}
-                  <div className="ui-well grid grid-cols-3 divide-x divide-[var(--border-subtle)] rounded-2xl py-3.5">
-                    <div className="px-4 sm:px-5">
+                  {/* Tarjetas de Balance de Cuenta Corriente */}
+                  <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                    <div className="ui-well rounded-2xl px-3.5 sm:px-4 py-3.5">
                       <p className="text-[11px] font-semibold text-[var(--text-muted)]">Facturado</p>
                       <p className="mt-1 text-base sm:text-xl font-extrabold tracking-tight tabular-nums text-[var(--text-main)]">
                         {formatUsd(p.totalFacturadoUsd)}
                       </p>
                     </div>
 
-                    <div className="px-4 sm:px-5">
+                    <div className="ui-well rounded-2xl px-3.5 sm:px-4 py-3.5">
                       <p className="text-[11px] font-semibold text-[var(--text-muted)]">Cobrado</p>
                       <p className="mt-1 text-base sm:text-xl font-extrabold tracking-tight tabular-nums text-[var(--accent-text)]">
                         {formatUsd(p.totalCobradoUsd)}
                       </p>
                     </div>
 
-                    <div className="px-4 sm:px-5">
+                    <div
+                      className={`rounded-2xl border px-3.5 sm:px-4 py-3.5 ${
+                        tieneDeuda
+                          ? 'border-[var(--rose-border)] bg-[var(--rose-soft)]/75'
+                          : tieneAFavor
+                            ? 'border-[var(--sky-border)] bg-[var(--sky-soft)]/75'
+                            : 'border-[var(--accent-border)] bg-[var(--accent-soft)]/75'
+                      }`}
+                    >
                       <p
-                        className={`text-[11px] font-semibold ${
-                          tieneDeuda ? 'text-[var(--rose-text)]' : 'text-[var(--accent-text)]'
+                        className={`text-[11px] font-bold ${
+                          tieneDeuda
+                            ? 'text-[var(--rose-text)]'
+                            : tieneAFavor
+                              ? 'text-[var(--sky-text)]'
+                              : 'text-[var(--accent-text)]'
                         }`}
                       >
                         {tieneDeuda ? 'Pendiente' : tieneAFavor ? 'Saldo a favor' : 'Al día'}
                       </p>
                       <p
                         className={`mt-1 text-base sm:text-xl font-extrabold tracking-tight tabular-nums ${
-                          tieneDeuda ? 'text-[var(--rose-text)]' : 'text-[var(--accent-text)]'
+                          tieneDeuda
+                            ? 'text-[var(--rose-text)]'
+                            : tieneAFavor
+                              ? 'text-[var(--sky-text)]'
+                              : 'text-[var(--accent-text)]'
                         }`}
                       >
                         {formatUsd(Math.abs(p.saldoPendienteUsd))}
@@ -800,9 +942,9 @@ export function PacientesView() {
 
                   {/* Notas clínicas */}
                   {p.notas && (
-                    <div className="ui-well rounded-xl px-4 py-3 space-y-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                        Notas
+                    <div className="ui-well rounded-2xl px-4 py-3 space-y-1">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                        Observaciones del expediente
                       </p>
                       <p className="text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line select-text">
                         {p.notas}
@@ -810,61 +952,54 @@ export function PacientesView() {
                     </div>
                   )}
 
-                  {/* Pestañas con línea inferior */}
-                  <div>
-                    <div className="flex items-center gap-6 border-b border-[var(--border-subtle)]">
+                  {/* Selector de pestañas estilo segmented */}
+                  <div className="space-y-3">
+                    <div className="ui-segmented inline-flex rounded-xl">
                       <button
                         type="button"
                         onClick={() => setDetalleTab('sesiones')}
-                        className={`relative pb-3 text-sm font-bold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] ${
                           detalleTab === 'sesiones'
-                            ? 'text-[var(--text-main)]'
-                            : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                            ? 'bg-[var(--bg-surface)] text-[var(--text-main)] font-bold shadow-[var(--shadow-xs)]'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
                         }`}
                       >
-                        Sesiones
-                        <span className="ml-1.5 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                        <span>Sesiones</span>
+                        <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-[var(--text-secondary)]">
                           {detalle.sesiones.length}
                         </span>
-                        {detalleTab === 'sesiones' && (
-                          <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[var(--accent)]" />
-                        )}
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setDetalleTab('pagos')}
-                        className={`relative pb-3 text-sm font-bold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color,box-shadow] ${
                           detalleTab === 'pagos'
-                            ? 'text-[var(--text-main)]'
-                            : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                            ? 'bg-[var(--bg-surface)] text-[var(--text-main)] font-bold shadow-[var(--shadow-xs)]'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
                         }`}
                       >
-                        Pagos
-                        <span className="ml-1.5 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                        <span>Pagos</span>
+                        <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-[var(--text-secondary)]">
                           {detalle.pagos.length}
                         </span>
-                        {detalleTab === 'pagos' && (
-                          <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[var(--accent)]" />
-                        )}
                       </button>
                     </div>
 
-                    {/* Listado limpio separado por hairlines */}
                     {detalleTab === 'sesiones' ? (
                       detalle.sesiones.length === 0 ? (
-                        <div className="py-10 text-center">
+                        <div className="ui-well rounded-2xl py-9 text-center">
                           <p className="text-sm font-bold text-[var(--text-secondary)]">
                             Sin sesiones registradas
                           </p>
                           <p className="mt-1 text-xs text-[var(--text-muted)]">
-                            Usa &quot;Agendar cita&quot; para programar la primera sesión.
+                            Usa “Agendar cita” para programar la primera consulta.
                           </p>
                         </div>
                       ) : (
-                        <div className="divide-y divide-[var(--border-subtle)]">
+                        <div className="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] px-4">
                           {detalle.sesiones.map((s) => (
-                            <div key={s.id} className="py-4 first:pt-4 last:pb-1 space-y-2.5">
+                            <div key={s.id} className="py-3.5 space-y-2.5">
                               <div className="flex items-start justify-between gap-4">
                                 <div className="min-w-0">
                                   <p className="text-sm font-bold text-[var(--text-main)] tabular-nums">
@@ -884,7 +1019,7 @@ export function PacientesView() {
                                   >
                                     {ESTADO_SESION_LABEL[s.estado]}
                                   </span>
-                                  <span className="text-sm font-bold tabular-nums text-[var(--text-main)] min-w-[4.2rem] text-right">
+                                  <span className="text-sm font-extrabold tabular-nums text-[var(--text-main)] min-w-[4.2rem] text-right">
                                     {formatUsd(s.montoFacturadoUsd)}
                                   </span>
                                 </div>
@@ -917,20 +1052,20 @@ export function PacientesView() {
                         </div>
                       )
                     ) : detalle.pagos.length === 0 ? (
-                      <div className="py-10 text-center">
+                      <div className="ui-well rounded-2xl py-9 text-center">
                         <p className="text-sm font-bold text-[var(--text-secondary)]">
                           Sin pagos registrados
                         </p>
                         <p className="mt-1 text-xs text-[var(--text-muted)]">
-                          Registra abonos o pagos desde la pestaña Cobros.
+                          Pulsa “Cobrar” abajo para registrar un abono o pago.
                         </p>
                       </div>
                     ) : (
-                      <div className="divide-y divide-[var(--border-subtle)]">
+                      <div className="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] px-4">
                         {detalle.pagos.map((pago) => (
                           <div
                             key={pago.id}
-                            className="flex items-center justify-between gap-4 py-3.5 first:pt-4 last:pb-1"
+                            className="flex items-center justify-between gap-4 py-3.5"
                           >
                             <div className="min-w-0">
                               <p className="text-sm font-bold text-[var(--text-main)]">

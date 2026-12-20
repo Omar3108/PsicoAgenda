@@ -248,7 +248,7 @@ export function SesionFormModal({
             className="ui-btn-primary flex-1 sm:flex-none sm:min-w-40 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
           >
             {saving
-              ? 'Guardando...'
+              ? 'Guardando…'
               : editingSesion
                 ? 'Guardar cambios'
                 : esRecurrente && resumenRecurrencia
@@ -268,9 +268,9 @@ export function SesionFormModal({
             value={pacienteId}
             onChange={setPacienteId}
             options={pacienteOptions}
-            placeholder={pacientes.length === 0 ? 'No hay pacientes registrados' : 'Seleccionar paciente...'}
+            placeholder={pacientes.length === 0 ? 'No hay pacientes registrados' : 'Seleccionar paciente…'}
             searchable={pacientes.length > 5}
-            searchPlaceholder="Buscar paciente..."
+            searchPlaceholder="Buscar paciente…"
             disabled={pacientes.length === 0}
           />
         </div>
@@ -312,12 +312,15 @@ export function SesionFormModal({
                   Ideal para rutinas semanales. Cada cita se edita o reprograma por separado.
                 </p>
               </div>
-              <input
-                type="checkbox"
-                checked={esRecurrente}
-                onChange={(e) => setEsRecurrente(e.target.checked)}
-                className="h-4.5 w-4.5 rounded accent-[var(--accent)] cursor-pointer shrink-0"
-              />
+              <span className="relative inline-flex items-center shrink-0">
+                <input
+                  type="checkbox"
+                  checked={esRecurrente}
+                  onChange={(e) => setEsRecurrente(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <span className="h-6 w-11 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] transition-colors duration-150 peer-checked:bg-[var(--accent)] peer-checked:border-[var(--accent)] peer-focus-visible:ring-3 peer-focus-visible:ring-[var(--accent-ring)] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:h-4.5 after:w-4.5 after:rounded-full after:bg-[var(--text-muted)] after:transition-transform after:duration-150 peer-checked:after:translate-x-5 peer-checked:after:bg-white" />
+              </span>
             </label>
 
             {esRecurrente && (
@@ -392,7 +395,7 @@ export function SesionFormModal({
             rows={3}
             value={notasSesion}
             onChange={(e) => setNotasSesion(e.target.value)}
-            placeholder="Ej. Seguimiento, tema tratado..."
+            placeholder="Ej. Seguimiento, tema tratado…"
             className="ui-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           />
         </div>

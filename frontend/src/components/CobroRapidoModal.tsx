@@ -7,7 +7,6 @@ import { Modal } from './Modal'
 import { NumberInput } from './NumberInput'
 
 const METODOS: MetodoPago[] = ['PAGO_MOVIL', 'ZELLE', 'PAYPAL', 'BINANCE']
-const MONEDAS: Moneda[] = ['USD', 'VES']
 
 const MONEDAS_POR_METODO: Record<MetodoPago, Moneda[]> = {
   PAGO_MOVIL: ['VES'],
@@ -70,7 +69,6 @@ export function CobroRapidoModal({
     }
   }, [])
 
-  const monedasPermitidas = MONEDAS_POR_METODO[metodoPago]
   const binanceDisponible =
     tasaActual?.tasaBinanceVes != null && tasaActual.tasaBinanceVes > 0
 
@@ -185,7 +183,7 @@ export function CobroRapidoModal({
             disabled={saving}
             className="ui-btn-primary flex-1 sm:flex-none sm:min-w-40 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
           >
-            {saving ? 'Registrando...' : 'Registrar pago'}
+            {saving ? 'Registrando…' : 'Registrar pago'}
           </button>
         </div>
       }
@@ -224,68 +222,43 @@ export function CobroRapidoModal({
           </div>
         </div>
 
-        {/* Método de pago y fecha */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="sm:col-span-2">
-            <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Método de pago</p>
-            <div className="flex flex-wrap gap-1.5">
-              {METODOS.map((m) => (
+        {/* Método de pago */}
+        <div>
+          <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Método de pago</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            {METODOS.map((m) => {
+              const active = metodoPago === m
+              const monMetodo = MONEDAS_POR_METODO[m][0]
+              return (
                 <button
                   key={m}
                   type="button"
                   onClick={() => handleSelectMetodo(m)}
-                  className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${
-                    metodoPago === m
-                      ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                  className={`flex items-center justify-between gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-97 ${
+                    active
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] font-bold'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
                   }`}
                 >
-                  {METODO_PAGO_LABEL[m]}
+                  <span className="truncate">{METODO_PAGO_LABEL[m]}</span>
+                  <span className="font-mono text-[10px] opacity-75 shrink-0">{monMetodo}</span>
                 </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="cr-fecha" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Fecha
-            </label>
-            <DatePicker id="cr-fecha" value={fechaPago} onChange={setFechaPago} />
+              )
+            })}
           </div>
         </div>
 
-        {/* Moneda y Monto */}
+        {/* Monto y Fecha */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Moneda</p>
-            <div className="ui-segmented grid grid-cols-2 rounded-xl">
-              {MONEDAS.map((mon) => {
-                const permitida = monedasPermitidas.includes(mon)
-                return (
-                  <button
-                    key={mon}
-                    type="button"
-                    disabled={!permitida}
-                    onClick={() => {
-                      if (permitida) setMoneda(mon)
-                    }}
-                    className={`rounded-lg py-2 text-xs font-bold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed ${
-                      moneda === mon
-                        ? 'bg-[var(--accent)] text-white shadow-xs'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
-                    }`}
-                  >
-                    {mon}
-                  </button>
-                )
-              })}
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="cr-monto" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                Monto recibido
+              </label>
+              <span className="rounded-md bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-secondary)]">
+                {moneda === 'VES' ? 'VES' : 'USD'}
+              </span>
             </div>
-          </div>
-
-          <div>
-            <label htmlFor="cr-monto" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Monto ({moneda})
-            </label>
             <NumberInput
               id="cr-monto"
               prefix={moneda === 'VES' ? 'Bs.' : '$'}
@@ -297,6 +270,13 @@ export function CobroRapidoModal({
               placeholder={moneda === 'VES' ? '2400.00' : '40.00'}
               required
             />
+          </div>
+
+          <div>
+            <label htmlFor="cr-fecha" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+              Fecha de pago
+            </label>
+            <DatePicker id="cr-fecha" value={fechaPago} onChange={setFechaPago} />
           </div>
         </div>
 
@@ -378,9 +358,16 @@ export function CobroRapidoModal({
 
         {/* Conversión en vivo */}
         {montoUsdCalculado !== null && (
-          <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-2.5 flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--accent-text)]">Equivalente en cuenta</span>
-            <span className="text-base font-extrabold tabular-nums text-[var(--accent-text)]">
+          <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-2.5 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-[var(--accent-text)]">Equivalente en cuenta</p>
+              {moneda === 'VES' && tasaVesActiva && (
+                <p className="text-[10.5px] font-mono tabular-nums text-[var(--accent-text)]/80">
+                  Tasa Bs. {tasaVesActiva.toFixed(2)}
+                </p>
+              )}
+            </div>
+            <span className="text-lg font-extrabold tabular-nums text-[var(--accent-text)]">
               {formatUsd(montoUsdCalculado)}
             </span>
           </div>
@@ -393,10 +380,13 @@ export function CobroRapidoModal({
             </label>
             <input
               id="cr-ref"
+              name="referencia"
               type="text"
+              autoComplete="off"
+              spellCheck={false}
               value={referencia}
               onChange={(e) => setReferencia(e.target.value)}
-              placeholder="Últimos 4 dígitos..."
+              placeholder="Últimos 4 dígitos…"
               className="ui-input w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
           </div>
@@ -406,10 +396,12 @@ export function CobroRapidoModal({
             </label>
             <input
               id="cr-notas"
+              name="notas"
               type="text"
+              autoComplete="off"
               value={notas}
               onChange={(e) => setNotas(e.target.value)}
-              placeholder="Ej. Sesión del día"
+              placeholder="Ej. Sesión del día…"
               className="ui-input w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
           </div>
