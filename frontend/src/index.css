@@ -7,93 +7,141 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Light Theme — Warm Clinical Editorial */
-  --bg-app: #f7f3ec;
-  --bg-sidebar: #f0eae0;
+  /* Light Theme — Warm Clinical Atelier */
+  --bg-shell: #ece5d8;
+  --bg-sidebar: #ece5d8;
+  --bg-app: #faf7f2;
   --bg-surface: #ffffff;
-  --bg-subtle: #f3ede4;
-  --bg-hover: #ebe3d6;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f2ece3;
+  --bg-hover: #e8e0d3;
   --bg-input: #ffffff;
 
-  --border-subtle: #e5ddd1;
-  --border-strong: #cfc4b4;
-  --border-focus: #2f6f62;
+  --border-subtle: #e5ddd0;
+  --border-strong: #cfc4b3;
+  --border-focus: #2b6b5e;
 
-  --text-main: #1f1c19;
-  --text-secondary: #534b44;
-  --text-muted: #7b7168;
+  --text-main: #1b1916;
+  --text-secondary: #4e4740;
+  --text-muted: #786e64;
 
-  --accent: #2f6f62;
-  --accent-hover: #245a4f;
-  --accent-soft: #e2f1ed;
-  --accent-border: rgba(47, 111, 98, 0.28);
-  --accent-text: #1f554a;
-  --accent-ring: rgba(47, 111, 98, 0.18);
+  --accent: #2b6b5e;
+  --accent-hover: #21564b;
+  --accent-deep: #173f37;
+  --accent-soft: #e3f1ed;
+  --accent-soft-hover: #d4eae3;
+  --accent-border: rgba(43, 107, 94, 0.28);
+  --accent-text: #1c5347;
+  --accent-ring: rgba(43, 107, 94, 0.18);
 
   --rose-soft: #fcecef;
-  --rose-border: #efc1c9;
-  --rose-text: #b4354a;
+  --rose-border: #eebec7;
+  --rose-text: #af2f45;
 
-  --amber-soft: #fef4e2;
-  --amber-border: #f2d49b;
-  --amber-text: #9d5b13;
+  --amber-soft: #fef3df;
+  --amber-border: #efd093;
+  --amber-text: #94530e;
 
-  --sky-soft: #e9f2fb;
-  --sky-border: #c1daf2;
-  --sky-text: #275a86;
+  --sky-soft: #e8f2fb;
+  --sky-border: #bdd7f0;
+  --sky-text: #225682;
 
-  --shadow-xs: 0 1px 2px rgba(34, 27, 20, 0.05);
-  --shadow-card: 0 1px 2px rgba(34, 27, 20, 0.04), 0 8px 24px -14px rgba(34, 27, 20, 0.12);
-  --shadow-card-hover: 0 2px 6px rgba(34, 27, 20, 0.06), 0 14px 28px -16px rgba(34, 27, 20, 0.16);
-  --shadow-popover: 0 12px 32px -8px rgba(34, 27, 20, 0.16), 0 2px 8px -2px rgba(34, 27, 20, 0.08);
-  --shadow-btn-primary: 0 1px 2px rgba(24, 58, 51, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --shadow-input: inset 0 1px 2px rgba(34, 27, 20, 0.04);
+  --shadow-xs: 0 1px 2px rgba(32, 25, 18, 0.05);
+  --shadow-card:
+    0 1px 2px rgba(32, 25, 18, 0.04),
+    0 10px 26px -16px rgba(32, 25, 18, 0.13);
+  --shadow-card-hover:
+    0 4px 10px -2px rgba(32, 25, 18, 0.06),
+    0 18px 34px -16px rgba(32, 25, 18, 0.18);
+  --shadow-workspace:
+    0 1px 3px rgba(32, 25, 18, 0.05),
+    0 20px 48px -24px rgba(32, 25, 18, 0.16);
+  --shadow-popover:
+    0 16px 40px -10px rgba(28, 22, 16, 0.19),
+    0 3px 10px -2px rgba(28, 22, 16, 0.08);
+  --shadow-btn-primary:
+    0 1px 2px rgba(18, 48, 42, 0.26),
+    0 6px 14px -6px rgba(43, 107, 94, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-input: inset 0 1px 2px rgba(32, 25, 18, 0.04);
+  --shadow-well: inset 0 1px 2px rgba(32, 25, 18, 0.045);
 
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23534b44' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --canvas-glow: radial-gradient(
+    900px 320px at 18% -6%,
+    rgba(43, 107, 94, 0.07),
+    transparent 70%
+  );
+  --hero-surface: linear-gradient(135deg, #ffffff 0%, #f6f1e8 100%);
+
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234e4740' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .dark {
-  /* Dark Theme — Deep Obsidian Studio */
-  --bg-app: #0b0f14;
-  --bg-sidebar: #0f151d;
-  --bg-surface: #141c26;
-  --bg-subtle: #1a2431;
-  --bg-hover: #212e3e;
-  --bg-input: #0e141c;
+  /* Dark Theme — Deep Obsidian Clinical Studio */
+  --bg-shell: #090d12;
+  --bg-sidebar: #090d12;
+  --bg-app: #0e141c;
+  --bg-surface: #141d27;
+  --bg-elevated: #182330;
+  --bg-subtle: #1a2533;
+  --bg-hover: #223042;
+  --bg-input: #0f161f;
 
-  --border-subtle: #222e3d;
-  --border-strong: #324256;
+  --border-subtle: #212e3e;
+  --border-strong: #304257;
   --border-focus: #10b981;
 
   --text-main: #f1f5f9;
-  --text-secondary: #c7d2df;
-  --text-muted: #8b9bb0;
+  --text-secondary: #c5d1df;
+  --text-muted: #8798ae;
 
-  --accent: #0d9468;
-  --accent-hover: #10b981;
+  --accent: #0f9b6e;
+  --accent-hover: #12b27f;
+  --accent-deep: #0b3b2d;
   --accent-soft: rgba(16, 185, 129, 0.14);
+  --accent-soft-hover: rgba(16, 185, 129, 0.22);
   --accent-border: rgba(52, 211, 153, 0.28);
-  --accent-text: #4ade9f;
+  --accent-text: #54e3ab;
   --accent-ring: rgba(16, 185, 129, 0.24);
 
-  --rose-soft: rgba(244, 63, 94, 0.13);
-  --rose-border: rgba(244, 63, 94, 0.3);
+  --rose-soft: rgba(244, 63, 94, 0.14);
+  --rose-border: rgba(244, 63, 94, 0.32);
   --rose-text: #fda4af;
 
   --amber-soft: rgba(245, 158, 11, 0.14);
-  --amber-border: rgba(245, 158, 11, 0.3);
+  --amber-border: rgba(245, 158, 11, 0.32);
   --amber-text: #fcd34d;
 
   --sky-soft: rgba(56, 189, 248, 0.13);
   --sky-border: rgba(56, 189, 248, 0.3);
   --sky-text: #7dd3fc;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 14px 32px -12px rgba(0, 0, 0, 0.72);
-  --shadow-popover: 0 18px 40px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
-  --shadow-btn-primary: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --shadow-input: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --shadow-card:
+    0 1px 0 rgba(255, 255, 255, 0.035) inset,
+    0 10px 26px -14px rgba(0, 0, 0, 0.62);
+  --shadow-card-hover:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 16px 34px -14px rgba(0, 0, 0, 0.76);
+  --shadow-workspace:
+    0 1px 0 rgba(255, 255, 255, 0.03) inset,
+    0 24px 56px -24px rgba(0, 0, 0, 0.78);
+  --shadow-popover:
+    0 20px 44px -10px rgba(0, 0, 0, 0.76),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  --shadow-btn-primary:
+    0 1px 3px rgba(0, 0, 0, 0.45),
+    0 8px 18px -8px rgba(16, 185, 129, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-input: inset 0 1px 2px rgba(0, 0, 0, 0.34);
+  --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+
+  --canvas-glow: radial-gradient(
+    900px 320px at 18% -6%,
+    rgba(16, 185, 129, 0.09),
+    transparent 70%
+  );
+  --hero-surface: linear-gradient(135deg, #16212d 0%, #121a24 100%);
 
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
@@ -101,15 +149,19 @@
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
-  background-color: var(--bg-app);
+  background-color: var(--bg-shell);
   color: var(--text-main);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
 body {
-  overscroll-behavior: none;
-  background-color: var(--bg-app);
+  background-color: var(--bg-shell);
   color: var(--text-main);
   font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -121,6 +173,11 @@ body {
 ::selection {
   background-color: var(--accent-soft);
   color: var(--accent-text);
+}
+
+.font-serif-editorial {
+  font-family: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+  font-optical-sizing: auto;
 }
 
 .font-mono,
@@ -177,6 +234,12 @@ th {
   -webkit-touch-callout: none;
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
 input,
 textarea,
 select,
@@ -202,6 +265,8 @@ select {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
+  background-color: var(--bg-input);
+  color: var(--text-main);
   background-image: var(--select-arrow);
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
@@ -234,35 +299,61 @@ a:focus-visible,
    Semantic UI Primitives — Framing, Elevation & Tactile Feel
    ========================================================= */
 
+.ui-workspace-canvas {
+  background-color: var(--bg-app);
+  background-image: var(--canvas-glow);
+  background-repeat: no-repeat;
+}
+
+.ui-panel-hero {
+  background: var(--hero-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
 .ui-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
-  transition: border-color 180ms ease, box-shadow 200ms var(--ease-out), transform 160ms var(--ease-out);
+  transition:
+    border-color 180ms ease,
+    box-shadow 200ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
 
 .ui-card-interactive {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
-  transition: border-color 180ms ease, box-shadow 200ms var(--ease-out), transform 150ms var(--ease-out);
+  transition:
+    border-color 180ms ease,
+    box-shadow 200ms var(--ease-out),
+    transform 150ms var(--ease-out);
 }
 
 .ui-card-interactive:active {
-  transform: scale(0.985);
+  transform: scale(0.988);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .ui-card-interactive:hover {
     border-color: var(--border-strong);
     box-shadow: var(--shadow-card-hover);
-    transform: translateY(-1px);
+    transform: translateY(-1.5px);
   }
 }
 
 .ui-well {
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-well);
+}
+
+/* Double-bezel machined container for featured forms & auth */
+.ui-bezel {
+  background-color: color-mix(in srgb, var(--bg-subtle) 78%, transparent);
+  border: 1px solid var(--border-subtle);
+  padding: 5px;
 }
 
 .ui-input {
@@ -270,7 +361,10 @@ a:focus-visible,
   border: 1px solid var(--border-strong);
   color: var(--text-main);
   box-shadow: var(--shadow-input);
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
 }
 
 .ui-input::placeholder {
@@ -278,8 +372,9 @@ a:focus-visible,
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ui-input:hover:not(:focus):not(:disabled) {
-    border-color: color-mix(in srgb, var(--border-strong) 65%, var(--text-secondary));
+  .ui-input:hover:not(:focus):not(:disabled),
+  .ui-input-group:hover:not(:focus-within) {
+    border-color: color-mix(in srgb, var(--border-strong) 62%, var(--text-secondary));
   }
 }
 
@@ -295,16 +390,31 @@ a:focus-visible,
   border: 1px solid var(--border-strong);
   color: var(--text-main);
   box-shadow: var(--shadow-input);
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+/* Brand Emblem Squircle */
+.ui-brand-mark {
+  background: linear-gradient(155deg, var(--accent-hover) 0%, var(--accent) 55%, var(--accent-deep) 100%);
+  box-shadow:
+    0 4px 12px -3px rgba(24, 62, 54, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28);
 }
 
 /* Primary Button */
 .ui-btn-primary {
-  background-color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 85%, #000);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 90%, #ffffff) 0%, var(--accent) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 82%, #000000);
   color: #ffffff;
   box-shadow: var(--shadow-btn-primary);
-  transition: background-color 150ms ease, transform 140ms var(--ease-out), box-shadow 160ms ease, opacity 150ms ease;
+  transition:
+    filter 150ms ease,
+    transform 140ms var(--ease-out),
+    box-shadow 160ms ease,
+    opacity 150ms ease;
 }
 
 .ui-btn-primary:active:not(:disabled) {
@@ -313,7 +423,11 @@ a:focus-visible,
 
 @media (hover: hover) and (pointer: fine) {
   .ui-btn-primary:hover:not(:disabled) {
-    background-color: var(--accent-hover);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent-hover) 90%, #ffffff) 0%,
+      var(--accent-hover) 100%
+    );
   }
 }
 
@@ -323,7 +437,11 @@ a:focus-visible,
   border: 1px solid var(--border-strong);
   color: var(--text-secondary);
   box-shadow: var(--shadow-xs);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 140ms var(--ease-out);
 }
 
 .ui-btn-secondary:active:not(:disabled) {
@@ -333,6 +451,7 @@ a:focus-visible,
 @media (hover: hover) and (pointer: fine) {
   .ui-btn-secondary:hover:not(:disabled) {
     background-color: var(--bg-subtle);
+    border-color: color-mix(in srgb, var(--border-strong) 75%, var(--text-secondary));
     color: var(--text-main);
   }
 }
@@ -342,7 +461,11 @@ a:focus-visible,
   background-color: var(--accent-soft);
   border: 1px solid var(--accent-border);
   color: var(--accent-text);
-  transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--ease-out), opacity 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 140ms var(--ease-out),
+    opacity 150ms ease;
 }
 
 .ui-btn-soft:active:not(:disabled) {
@@ -351,7 +474,7 @@ a:focus-visible,
 
 @media (hover: hover) and (pointer: fine) {
   .ui-btn-soft:hover:not(:disabled) {
-    background-color: color-mix(in srgb, var(--accent-soft) 75%, var(--accent) 14%);
+    background-color: var(--accent-soft-hover);
   }
 }
 
@@ -360,7 +483,10 @@ a:focus-visible,
   background-color: var(--rose-soft);
   border: 1px solid var(--rose-border);
   color: var(--rose-text);
-  transition: background-color 150ms ease, transform 140ms var(--ease-out), opacity 150ms ease;
+  transition:
+    background-color 150ms ease,
+    transform 140ms var(--ease-out),
+    opacity 150ms ease;
 }
 
 .ui-btn-danger:active:not(:disabled) {
@@ -377,6 +503,7 @@ a:focus-visible,
 .ui-segmented {
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-well);
   padding: 3px;
 }
 
